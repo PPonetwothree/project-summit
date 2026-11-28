@@ -1,3 +1,5 @@
+# source books are copyrighted: keep them local, never in the public repo
+*.pdf
 node_modules/
 .netlify/
 .claude/settings.local.json

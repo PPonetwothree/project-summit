@@ -1,0 +1,63 @@
+# Project Summit: learning roadmap
+
+Source: *Personality Development*, Swami Vivekananda (compiled from *The Complete Works*, Advaita Ashrama). The PDF stays local and out of git: the compilation is copyrighted.
+
+**Goal:** a player who finishes the climb understands the book's core ideas, because they *did* each one in the game rather than read it.
+
+## Rules for every level
+
+1. **One idea, one mechanic.** Each level turns its main concept into something the player does. The lesson is felt first and named after.
+2. **Teach in our own words.** Explain ideas in plain language. Quotes from Vivekananda himself (public domain) are allowed, kept short, attributed with the chapter and *Complete Works* reference. Nothing from the compiler's introduction is copied word for word.
+3. **Name the idea after the player feels it.** At the end of each quest, a *Teaching* page is added to a new **Wisdom** tab in the journal: the idea in 2–3 sentences, the chapter it comes from, one short quote, and "where you saw it in the game".
+4. **Bring it into real life.** Every quest keeps its optional real-life challenge and reflection prompts (the journal system already does this).
+5. **Plain terms first.** Sanskrit terms appear next to an English name, e.g. *buddhi (the charioteer: judgement and will)*.
+6. **No grading of the person.** Checks test understanding of the idea, never the player's worth. Wrong answers explain and let you try again.
+
+## The mountain, level by level
+
+The book moves from *what personality is*, to *how the mind works*, to *how character changes*, to *how to act*, to *strength and the ideal*, to *freedom*. The climb follows the same order.
+
+| # | Level | Book chapters | Core idea | Signature mechanic |
+|---|---|---|---|---|
+| 1 | **Valley of Identity** *(built)* | 1 It Is Personality That Matters, 3 Layers of Personality, 4 Man Is Divine, 20 Imitation Is Bad | Personality is the whole person: head, heart and hand. You are more than other people's labels. | Existing quests, tagged **Head** (mirror), **Heart** (people), **Hand** (bridge). The mirror scene teaches "labels are not you". |
+| 2 | **Forest of Doubt** *(built)* | 16 Weakness Is Death, 17 Be Brave, 18 Heroism, 19 Faith in Oneself | Weakness lets misery in; faith in yourself is the light. "Whenever darkness comes, assert the reality." | Darkness and doubt wisps (built). Rewrite the waystone answers to carry the book's ideas; add a Faith-in-oneself lantern upgrade. |
+| 3 | **The Chariot Pass** | Introduction (four functions of the mind, chariot allegory, five layers), 2 Laws of Personality Development, 23 The Power of Concentration | The mind has four functions: **manas** (weighing options), **buddhi** (decision and will), **chitta** (stored impressions), **ahamkara** (the "I"). An awake charioteer with trained horses reaches the goal. | **Drive a cart up a switchback road.** Five horses (the senses) pull toward roadside temptations. You steer with the reins (manas), and a Focus meter (buddhi) holds them straight. Losing focus means the cart drifts. Shrines teach one function of the mind each. A concentration mini-game: keep a flame steady while distractions pop up. |
+| 4 | **Lake of Impressions** | 6 How to Change Our Character, 7 Influence of Thought, 8 Control Your Negative Emotions, 9 Change Yourself First | Every act leaves an impression; character is the sum of them; repeated habits reform character. Meet others with friendliness, compassion, gladness, or calm indifference. | **Habit grooves:** paths you walk repeatedly wear into roads that speed you up (and old, bad shortcuts slowly grow over). **Mood villagers:** each has a state (happy, suffering, doing good, doing harm); answer with the matching attitude from Ch. 8 to calm the lake's storm. |
+| 5 | **Terraces of Work** | 10 Take the Whole Responsibility, 11 How to Work, 12 Work Like a Master, 13 Doing Good, 14 Unselfishness, 15 It Is Love That Pays | Work for its own sake, as a master, not a slave to results. Take responsibility instead of blaming. Helping others strengthens you. | **Rewards are hidden.** Terrace tasks never show a score while you work. Checking "what do I get?" drains stamina (attachment). Crops ripen only after you leave. **Blame puzzles:** when something breaks, only "this is mine to fix" unlocks the repair. |
+| 6 | **Ridge of the Ideal** | 22 Hold On to the Ideal, 5 Pleasure Is Not the Goal, 21 What Is Ethics, 24 Develop the Sense of Equality | Hold the ideal even after a thousand falls; pain teaches as much as pleasure; ethics is the feeling of sameness with others. | **Wind ridge with learning falls:** every fall leaves a marker showing what went wrong, so retries get easier. **Comfort huts:** resting is good, but lingering drains will. **Rope team:** another climber is slower; you only progress together. |
+| 7 | **The Summit** | 25 Be Free, 26 March On, 4 Man Is Divine | Don't brood over past deeds, good or bad; be free, and keep marching. | **Put the pack down.** At the top the player sets down items one by one (each recalls its lesson). There is no trophy: the view, and a choice to begin again (New Game+ with the Wisdom tab kept) or keep the daily practice going. |
+
+## Phases
+
+Each phase ends deployed, playable, and committed.
+
+### Phase 1: Learning foundation (done)
+Built: Wisdom tab with 10 Teaching pages (6 valley, 4 forest), Maren's and Sela's questions (retakeable from the Wisdom tab), Head/Heart/Hand tags in the quest log, challenges and profile, forest whispers and Sela rewritten around Ch. 16–19 (plus a brighter lantern after the clearing), engine split into `core / levels / ui / game`, save v2 with migration from v1, Travel at Base Camp, and `tests/playthrough.js`.
+Not yet: a Faith-in-oneself lantern *upgrade* beyond the brightness boost; region select from the main menu (Travel works only during a climb, once a region is reached).
+
+Original scope:
+- **Wisdom tab** in the journal: Teaching pages unlocked per quest (idea, chapter, short quote, where you saw it).
+- **Understanding check**: 2–3 questions at each region's end, answered through an NPC, with explanations.
+- **Map the built content** to the book: tag valley quests Head/Heart/Hand; rewrite forest whispers and Sela's lines around Ch. 16–19.
+- **Engine split** for growth: move from one 70 KB file to `public/js/engine.js` plus one file per level in `public/js/levels/`. No build step, still Netlify drag-and-drop.
+- **Save migration** (`summit.save.v2`) so existing players keep progress.
+- **Region select** at Base Camp for completed regions (lets teachers jump to a lesson).
+
+### Phase 2: The Chariot Pass
+Cart driving, focus meter, four shrines (one per mind function), concentration mini-game, 3 Teaching pages, real-life challenges on focus.
+
+### Phase 3: Lake of Impressions
+Habit-groove system (tiles track how often they're walked), four-attitude villagers, storm that calms as you answer well, 4 Teaching pages.
+
+### Phase 4: Terraces of Work
+Hidden-reward tasks, attachment drain, blame/responsibility puzzles, delayed harvest, 6 Teaching pages.
+
+### Phase 5: Ridge of the Ideal
+Wind and fall markers, comfort huts, rope-team partner, 4 Teaching pages.
+
+### Phase 6: Summit and release
+Pack-letting-go ending, New Game+, credits with source attribution, accessibility pass (text size, reduced motion), mobile playtest, gamepad.
+
+## Concept coverage
+
+All 26 chapters and the introduction are assigned to a level above. The table is the checklist: a chapter is "covered" when it has a mechanic, a Teaching page, and a real-life challenge.
