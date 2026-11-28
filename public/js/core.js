@@ -9,6 +9,7 @@ const TS=16,VW=256,VH=224;
 const P={ink:'#1a1c2c',purple:'#5d275d',red:'#b13e53',orange:'#ef7d57',yellow:'#ffcd75',lgreen:'#a7f070',green:'#38b764',teal:'#257179',navy:'#29366f',blue:'#3b5dc9',lblue:'#41a6f6',cyan:'#73eff7',white:'#f4f4f4',lgray:'#94b0c2',gray:'#566c86',dgray:'#333c57'};
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage'),hudEl=$('hud'),panel=$('panel'),dlgEl=$('dlg'),dlgWho=$('dlgWho'),dlgText=$('dlgText'),dlgOpts=$('dlgOpts'),dlgMore=$('dlgMore'),promptEl=$('prompt'),toastEl=$('toast');
+const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window); /* phones and tablets get the on-screen pad */
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function h2(x,y){let n=(Math.imul(x,374761393)+Math.imul(y,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>0}
@@ -62,7 +63,7 @@ const store={
 function migrate(s){if(!s)return null;if(!s.v||s.v<2){s.checks=s.checks||{};s.v=2}return s}
 function loadSave(){return migrate(store.get(K.save)||store.get(K.oldSave))}
 const START=[17,20]; /* Base Camp, in the valley */
-function newGame(){const p=place(START[0],START[1]);return {v:2,map:'valley',x:p.x,y:p.y,dir:'down',hp:3,st:100,attrs:{courage:0,discipline:0,resilience:0,awareness:0,humility:0},inv:[],q:{},flags:{},planks:0,taken:{},lessons:[],found:[],ach:[],cp:{map:'valley',x:p.x,y:p.y},falls:0,real:{},checks:{},moved:false}}
+function newGame(){const p=place(START[0],START[1]);return {v:2,map:'valley',x:p.x,y:p.y,dir:'down',hp:3,st:100,attrs:{courage:0,discipline:0,resilience:0,awareness:0,humility:0},inv:[],q:{},flags:{},planks:0,taken:{},lessons:[],found:[],ach:[],cp:{map:'valley',x:p.x,y:p.y},falls:0,real:{},checks:{},mem:[],moved:false}}
 /* the journal outlives a single climb: Wisdom pages stay learned when you begin again */
 function newJournal(){return {quests:{},daily:{},notes:[],wisdom:{},checks:{}}}
 let G=Object.assign(newGame(),loadSave()||{});
@@ -89,7 +90,7 @@ function sfx(n){if(!ac||!S.sfx||ac.state!=='running')return;const t=ac.currentTi
 
 /* ---------------- maps ---------------- */
 /* map: {w,h,g,name, swap(c)->c (tiles that change with progress), exits:{mapId|any:[tx,ty]}, sky, weather,
-         onStep(tile,feet,dt), onLoad(), overlay(cx,cy)} */
+         onStep(tile,feet,dt), onLoad(), overlay(cx,cy), speed, noRun, drawPlayer(x,y,dir,frame), hudExtra()} */
 function tileAt(map,tx,ty){const m=MAPS[map];if(tx<0||ty<0||tx>=m.w||ty>=m.h)return undefined;const c=m.g[ty][tx];return m.swap?m.swap(c):c}
 const has=i=>G.inv.includes(i);
 let cliffBump=false;
@@ -97,6 +98,11 @@ function solid(c){if(c===undefined)return true;if(c==='c'){if(has('rope'))return
 
 /* ---------------- state helpers ---------------- */
 let mode='menu',busy=false,T=0,anim=0,tired=false,wasCliff=false,cliffStart=100,lastBump=-9,hurtT=0;
+/* scene: a full-screen activity that replaces the world for a while (e.g. the concentration ledge).
+   {update(dt), render(), key(dir|key), quit(), prompt}. Set it to start, set it to null to end. */
+let scene=null;
+/* remember notable choices: the Well of Impressions gives them back */
+function remember(s){G.mem.push(s);if(G.mem.length>12)G.mem.shift()}
 const weather={rain:false,t:45};
 const toasts=[];let toastCur=null;
 function toast(s){toasts.push(s)}

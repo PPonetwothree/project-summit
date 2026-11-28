@@ -21,7 +21,7 @@ function buildValley(){const W=40,H=30,g=[];
   [29,10],[36,9],[37,11],[36,12],[30,13],[35,14],[29,19],[30,20],[32,19],[34,21],[36,18],[37,20],[30,24],[31,22]].forEach(([x,y])=>g[y][x]='T');
  return {w:W,h:H,g,name:'VALLEY OF IDENTITY',sky:P.navy,weather:true,
   swap:c=>c==='b'&&G.flags.bridge?'=':c,
-  exits:{house:[32,13],forest:[19,1]},
+  exits:{house:[32,13],any:[19,1]},
   onStep(c,f){if(c==='D'){const p=place(5,6);G.map='house';G.x=p.x;G.y=p.y;G.dir='up';clearKeys();if(G.q.mirror&&G.q.mirror.stage===0)setStage('mirror',1)}
    else if(f[1]<=1){if(!G.flags.trailhead)run(trailhead);else if(enterForest())run(forestIntro)}},
   overlay(){if(!weather.rain)return;ctx.globalAlpha=.16;r(0,0,VW,VH,P.navy);ctx.globalAlpha=.7;for(let i=0;i<46;i++){const x=(h2(i,1)%280+T*40)%280-12,y=(h2(i,2)%240+T*260*(1+i%3*.15))%240;r(x|0,y|0,1,4,P.lblue)}ctx.globalAlpha=1}}}
@@ -70,15 +70,17 @@ async function mirror(){const s=G.q.mirror;
  if(!s){await say(null,'A tall mirror under a grey skin of dust. You are not sure why you came in here.');return}
  if(s.stage>=2){await say(null,'The mirror, wiped clean in one hand-wide stripe. Your reflection does what you do.');return}
  await say(null,'A tall mirror under a grey skin of dust. You wipe a stripe clear with your sleeve.');G.flags.wiped=1;
- let c=await choose('Who looks back?',['Someone still deciding.','Someone tired, but here.','I am not sure yet.']);
- bump(['awareness','resilience','humility'][c]);
+ const who=['Someone still deciding.','Someone tired, but here.','I am not sure yet.'];
+ let c=await choose('Who looks back?',who);
+ bump(['awareness','resilience','humility'][c]);remember('In the mirror, asked who looked back, you said: "'+who[c]+'"');
  await say(null,['The reflection does not hurry you.','The reflection looks tired too. It stays anyway.','The reflection waits. It seems to have time.'][c]);
  c=await choose('The baker says you are a natural. The fisher says you will turn back. Which of them knows you?',['The baker.','The fisher.','Neither has known me a full day.']);
  if(c<2)await say(null,'The glass shifts. For a breath you are exactly what '+(c?'Oru':'Tolo')+' described. Then it slips, like a coat cut for someone else.');
  else await say(null,'The glass stays as it is: one stripe clear, the rest still dust.');
  await say(null,'Scratched into the frame, under the dust: WHAT DID YOU DO TODAY THAT WAS YOURS?');
- c=await choose('What did you do today that was yours?',['I mended a bridge, plank by plank.','I asked strangers for directions.','I walked into an empty house alone.']);
- bump(['discipline','humility','courage'][c]);
+ const mine=['I mended a bridge, plank by plank.','I asked strangers for directions.','I walked into an empty house alone.'];
+ c=await choose('What did you do today that was yours?',mine);
+ bump(['discipline','humility','courage'][c]);remember('Asked what you had done that was yours, you said: "'+mine[c]+'"');
  await say(null,'A corner of the mirror has come loose from the frame. It fits in your palm.');give('mirror');ach('mirror');setStage('mirror',2)}
 async function cairn(){if(G.found.includes('cairn')){await say(null,'The cairn. You add a stone to it.');return}
  await say(null,'A cairn you walked past before. In the mirror, something glints between the stones.');

@@ -119,7 +119,68 @@ const testFn = async () => {
   await talk(); check(done('clearing') && J.wisdom.faith, 'clearing reached, Wisdom: "Faith in Yourself"');
   check(lightRadius() > 3.4 * TS + 18, 'lantern burns brighter after the clearing');
   await use('note2'); check(J.wisdom.mark, 'second note, Wisdom: "Leave a Mark"');
+  const early = WISDOM.filter(w => w.level === 'valley' || w.level === 'forest');
+  check(early.every(w => J.wisdom[w.id]), 'all ' + early.length + ' valley and forest Wisdom pages unlocked');
+
+  /* ---- the Chariot Pass ---- */
+  check(!solid(tileAt('forest', 17, 0)), 'the road north opens after the clearing');
+  p = place(17, 2); G().x = p.x; G().y = p.y; key('ArrowUp');
+  for (let i = 0; i < 120 && G().map === 'forest'; i++) step(1); key('ArrowUp', false);
+  check(G().map === 'pass' && SM.busy, 'walking north from the clearing enters the pass'); await talk();
+  check(G().q.pass && G().q.pass.stage === 0, 'pass quest started');
+  check(solid(tileAt('pass', 15, 38)), 'stable gate is shut to anyone on foot');
+  await use('ved'); check(has('reins') && G().flags.driving && J.wisdom.chariot, 'Ved hands over the reins, Wisdom: "The Chariot"');
+  check(!solid(tileAt('pass', 15, 38)), 'gate opens for the cart');
+  // slack reins: park beside the glittering stones and let go
+  const bend = place(15, 33); G().cp = { map: 'pass', x: bend.x, y: bend.y };
+  p = place(20, 33); G().x = p.x; G().y = p.y; clearKeys();
+  for (let i = 0; i < 300 && !SM.busy; i++) step(1);
+  check(SM.busy && G().flags.balked, 'with slack reins the horses drag the cart to the glittering stones');
+  await talk(); check(Math.abs(G().x - bend.x) < 1 && Math.abs(G().y - bend.y) < 1 && J.wisdom.senses, 'cart walked back to the last bend, Wisdom: "The Mind Gets Pulled"');
+  check(BENDS.every(b => LURES.every(l => Math.hypot(b[0] - l.x, b[1] - l.y) * TS > PULL_R)), 'no bend (checkpoint) sits inside a lure\'s pull');
+  p = place(20, 33); G().x = p.x; G().y = p.y;
+  // tight reins: same spot, hold Shift
+  keys.shift = true; for (let i = 0; i < 90; i++) step(1);
+  check(!SM.busy && focus < 100, 'tight reins hold the cart on the road and spend focus (' + Math.round(focus) + ')');
+  keys.shift = false;
+  // autopilot: drive the whole road, tightening the reins only when a lure is close
+  const route = [[15, 37], [15, 33], [25, 33], [25, 25], [4, 25], [4, 17], [25, 17], [25, 9], [11, 9], [11, 2]];
+  p = place(15, 37); G().x = p.x; G().y = p.y; G().cp = { map: 'pass', x: p.x, y: p.y }; focus = 100; G().balks = 0;
+  let wp = 1, minFocus = 100, frames = 0;
+  while (wp < route.length && G().flags.driving && frames < 60 * 120) {
+    const t = place(route[wp][0], route[wp][1]), dx = t.x - G().x, dy = t.y - G().y;
+    keys.left = dx < -2; keys.right = dx > 2; keys.up = dy < -2; keys.down = dy > 2;
+    keys.shift = LURES.some(l => Math.hypot(l.x * TS + 8 - G().x - 8, l.y * TS + 8 - G().y - 10) < PULL_R);
+    if (Math.abs(dx) <= 2 && Math.abs(dy) <= 2) wp++;
+    step(1); frames++; minFocus = Math.min(minFocus, focus);
+    if (SM.busy) await talk();
+  }
+  clearKeys();
+  check(!G().flags.driving && G().y < 4 * TS, 'autopilot drove the whole pass in ' + (frames / 60).toFixed(1) + 's and stepped off at the top');
+  check(G().balks === 0, 'reins held at each lure: no balks (lowest focus ' + Math.round(minFocus) + ')');
+  check(J.wisdom.root, 'Wisdom: "Catch It at the Root"');
+  // shrines, in order
+  await use('manas', [2, 2, 0]); check(G().q.pass.stage === 2 && J.wisdom.manas, 'Stone of Many Roads, Wisdom: "Manas Weighs, Buddhi Decides"');
+  await use('chitta', [1]); check(G().q.pass.stage === 3 && G().q.ledge && J.wisdom.chitta, 'Well of Impressions, Wisdom: "The Store of Impressions"');
+  check(G().mem.some(m => m.includes('mirror')) && G().mem.some(m => m.includes('waystone')), 'the well had real memories to give back');
+  // ledge: doing nothing lets thoughts reach the flame
+  await use('ledgeSpot'); check(scene, 'sitting at the ledge starts the concentration scene');
+  for (let i = 0; i < 60 * 8; i++) step(1);
+  check(scene && scene.missed > 0, 'ignoring thoughts lets them reach the flame (' + scene.missed + ' reached it)');
+  tap('Escape'); check(!scene, 'Esc stands you up again');
+  // ledge: notice each thought as it comes and let it go
+  await use('ledgeSpot'); let n = 0;
+  while (scene && n++ < 60 * 60) { const b = scene.b.filter(x => x.dist < 60).sort((a, c) => a.dist - c.dist)[0]; if (b) scene.key(b.d); step(1) }
+  check(!scene, 'noticing each thought steadies the flame (' + (n / 60).toFixed(1) + 's)');
+  await talk(); check(done('ledge') && G().q.pass.stage === 4 && J.wisdom.focus, 'ledge complete, Wisdom: "Concentration and Letting Go"');
+  await use('seat', [3]); check(done('pass') && J.wisdom.ahamkara, 'stone seat, Wisdom: "Who Is Riding?"');
+  await use('ila', [0, 1, 0, 0, 2, 1]); check(G().checks.pass, "Ila's questions answered (with a retry)");
   check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
+  check(objective().text.includes('Chariot Pass'), 'objective after the pass: ' + objective().text);
+  // walk back down on foot through the gate
+  p = place(15, 36); G().x = p.x; G().y = p.y; key('ArrowDown'); for (let i = 0; i < 120; i++) step(1); key('ArrowDown', false);
+  check(G().y > 38 * TS, 'on foot, the gate lets you back down to the stable');
+  await use('ved', [0]); check(G().flags.driving, 'Ved lends the cart again');
 
   /* ---- journal, travel, menus ---- */
   const wh = journalView('wisdom')().html;
@@ -129,6 +190,8 @@ const testFn = async () => {
   check(G().map === 'valley' && G().y === place(START[0], START[1]).y, 'travel back to Base Camp');
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'forest')));
   check(G().map === 'forest' && !SM.busy, 'travel to the forest edge (no repeat intro)');
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'pass')));
+  check(G().map === 'pass' && !G().flags.driving && !SM.busy, 'travel to the Chariot Pass stable');
   push(journalView('wisdom')); curView.on.check('valley'); await talk([1, 1, 0]);
   check(!UI.stack.length && J.checks.valley, 'questions can be retaken from the Wisdom tab');
   for (const v of [mainMenu, pauseView, packView, settingsView, questLogView, profileView]) v();

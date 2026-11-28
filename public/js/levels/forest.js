@@ -24,10 +24,11 @@ function buildForest(){const W=36,H=30,g=[];
  R(1,5,34,5,'F');R(17,5,18,5,'g');
  R(4,13,8,14,'R');R(4,15,8,15,'H');
  R(24,14,26,16,'W');
- R(0,0,35,0,'F');R(0,0,0,29,'F');R(35,0,35,29,'F');R(0,29,35,29,'F');R(17,29,18,29,'e');
- return {w:W,h:H,g,name:'FOREST OF DOUBT',exits:{any:[17,29]},
-  swap:c=>c==='g'&&G.flags.thicket?'v':c,
-  onStep(c,f,dt){if(c==='e')leaveForest();else if(f[1]<=4&&G.flags.thicket&&!G.flags.clearing)run(clearing);else wispTick(dt)},
+ R(0,0,35,0,'F');R(0,0,0,29,'F');R(35,0,35,29,'F');R(0,29,35,29,'F');R(17,29,18,29,'e');R(17,0,18,0,'n');
+ return {w:W,h:H,g,name:'FOREST OF DOUBT',exits:{pass:[17,0],any:[17,29]},
+  /* g: brambles open once Sela is done; n: the road north to the Chariot Pass opens once you reach the clearing */
+  swap:c=>c==='g'&&G.flags.thicket?'v':c==='n'&&!G.flags.clearing?'F':c,
+  onStep(c,f,dt){if(c==='e')leaveForest();else if(c==='n'){if(enterPass())run(passIntro)}else if(f[1]<=4&&G.flags.thicket&&!G.flags.clearing)run(clearing);else wispTick(dt)},
   onLoad(){fogT=0;resetWisps()},
   overlay(cx,cy){drawFog(cx,cy);drawWisps(cx,cy)}}}
 
@@ -70,7 +71,7 @@ function waystone(id){return async()=>{const s=STONES.find(x=>x[0]===id);
  const w=WHISPER[id];
  await say(null,'A stone pillar with a cold hollow in the top. You lift the lantern to it, and the whisper gets there first.');
  const c=await choose('"'+w.line+'"',w.opts);
- bump(w.attrs[c]);G.flags[id]=1;sfx('fix');wisps=wisps.filter(x=>x.key!==id);
+ bump(w.attrs[c]);G.flags[id]=1;sfx('fix');wisps=wisps.filter(x=>x.key!==id);remember('At a waystone, a doubt said "'+w.line+'" You answered: "'+w.opts[c]+'"');
  await say(null,'The hollow catches. A small, steady flame. The voice has nothing to add, and the trees nearest the stone go back to being plain wood.');
  const n=litCount();toast('Waystones lit: '+n+'/3');
  if(n>=3){ach('stones');setStage('forest',2);await say(null,'Three flames now, scattered through the trees. Sela will want to know.')}
@@ -83,9 +84,8 @@ async function clearing(){G.flags.clearing=1;
  await say(null,'The trees stop as if someone drew a line. Sunlight, real sunlight, on grass.');
  await say(null,'The whispering is still back there in the woods. From here it sounds small. It was always about that size.');
  await say(null,'Your lantern burns brighter than when Sela gave it to you. It seems you can carry more light than you thought.');
- await say(null,'Above the clearing the mountain climbs in bare grey steps. Someone has cut a word into the first one: PATIENCE.');
- ach('clearing');completeQuest('clearing');
- await say(null,'This is as far as this version of the climb goes. The valley and the forest stay open: rest, write, and wander as long as you like.');saveGame()}
+ await say(null,'At the far side of the clearing, a stone road leaves the trees and climbs north into bare rock.');
+ ach('clearing');completeQuest('clearing');saveGame()}
 
 /* ---------------- doubt wisps ---------------- */
 const DOUBTS=['Turn back. You are not built for this.','Who do you think you are?','Everyone can see you struggling.','It is too late to start now.','You always give up eventually.','Someone else would do this better.'];
@@ -131,6 +131,7 @@ defineLevel({id:'forest',name:'Forest of Doubt',
   F:(x,y,tx,ty,h)=>{fFloor(x,y,h);r(x+6,y+10,4,6,P.ink);r(x+1,y+2,14,9,P.navy);r(x+3,y,10,2,P.navy);r(x+2,y+3,4,2,P.teal);r(x+9,y+6,3,2,P.teal);r(x+1,y+10,14,1,P.ink)},
   v:(x,y,tx,ty,h)=>fPath(x,y,h),
   e:(x,y,tx,ty,h)=>{fPath(x,y,h);r(x+7,y+3,2,6,P.lgray);r(x+5,y+7,6,1,P.lgray);r(x+6,y+8,4,1,P.lgray)},
+  n:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+h%12,y+(h>>4)%12,4,3,P.gray);r(x+7,y+6,2,7,P.white);r(x+5,y+8,6,1,P.white);r(x+6,y+7,4,1,P.white)},
   g:(x,y,tx,ty,h)=>{fFloor(x,y,h);r(x+1,y+3,14,11,P.purple);for(let i=0;i<6;i++)r(x+1+(h>>(i*3))%13,y+3+(h>>(i*3+2))%10,2,1,P.red);r(x+2,y+6,12,1,P.ink);r(x+4,y+10,9,1,P.ink)}},
  entArt:{
   stone:(e,x,y)=>{r(x+4,y+5,8,10,P.gray);r(x+3,y+14,10,2,P.dgray);r(x+5,y+4,6,2,P.lgray);r(x+6,y+5,4,1,P.ink);
@@ -154,7 +155,7 @@ defineLevel({id:'forest',name:'Forest of Doubt',
   {id:'note2',map:'forest',x:4,y:24,kind:'stump',solid:true,verb:'Examine',vis:()=>has('mirror'),act:note2},
   {id:'sign3',map:'forest',x:19,y:25,kind:'sign',verb:'Read',act:()=>say(null,'Carved into a post, half grown over: KEEP WALKING. THEY ARE SLOWER THAN YOU.')}],
  hint(){if(!G.q.forest)return {text:'The Forest of Doubt waits at the top of the north wall.',at:['valley',19,1]};
-  if(done('clearing'))return {text:'You reached the clearing. The valley and the forest are yours to wander.',at:null};
+  if(done('clearing')&&!G.q.pass)return {text:'Take the stone road north out of the clearing, to the Chariot Pass.',at:['forest',17,0]};
   return null},
  wisdom:[
   {id:'brave',title:'Assert the Reality',facet:'heart',chapter:'Be Brave',ref:'CW ii, 403',unlock:()=>litCount()>=1,

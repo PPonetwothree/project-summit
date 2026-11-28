@@ -24,13 +24,13 @@ function update(dt){
  let dx=(keys.right?1:0)-(keys.left?1:0),dy=(keys.down?1:0)-(keys.up?1:0);const moving=dx||dy;
  let f=feet();const onCliff=tileAt(G.map,f[0],f[1])==='c';
  if(onCliff&&!wasCliff)cliffStart=G.st;wasCliff=onCliff;
- let sp=60,running=false;
- if(onCliff)sp=30;else if(keys.shift&&moving&&!tired&&G.st>0){sp=96;running=true}
+ const m=MAPS[G.map];let sp=m.speed||60,running=false;
+ if(onCliff)sp=30;else if(!m.noRun&&keys.shift&&moving&&!tired&&G.st>0){sp=96;running=true}
  if(moving){G.dir=dy<0?'up':dy>0?'down':dx<0?'left':'right';if(dx&&dy){dx*=.7071;dy*=.7071}
   cliffBump=false;tryMove(dx*sp*dt,dy*sp*dt);anim+=dt*(running?12:8);
   if(cliffBump&&T-lastBump>3){lastBump=T;toast('The rock face is too sheer to climb without a rope.')}
   if(!G.moved){G.moved=true;toast(TOUCH?'Tap RUN to run. Running uses stamina.':'Hold Shift to run. Running uses stamina.');toast((TOUCH?'B':'Esc')+' pauses. Someone is by the fire.')}}
- const m=MAPS[G.map],rain=weather.rain&&m.weather;
+ const rain=weather.rain&&m.weather;
  if(onCliff)G.st-=(moving?24:6)*(rain?1.15:1)*dt;
  else if(running)G.st-=(has('boots')?15:22)*dt;
  else G.st+=(moving?6:14)*(rain?.5:1)*dt;
@@ -100,13 +100,15 @@ function render(){const m=MAPS[G.map],mw=m.w*TS,mh=m.h*TS;
  for(let ty=y0;ty<=y0+14;ty++)for(let tx=x0;tx<=x0+16;tx++)drawTile(tileAt(G.map,tx,ty),tx*TS-cx,ty*TS-cy,tx,ty);
  const list=ENTS.filter(e=>entVisible(e)&&e.kind!=='spot').map(e=>({y:e.y*TS,e}));list.push({y:G.y,p:1});list.sort((a,b)=>a.y-b.y);
  const moving=keys.left||keys.right||keys.up||keys.down;
- for(const o of list){if(o.p){if(hurtT>0&&((T*12)|0)%2)continue;person(Math.round(G.x)-cx,Math.round(G.y)-cy,G.dir,moving&&!busy&&!UI.stack.length?((anim|0)%2):0,C_PLAYER)}else drawEnt(o.e,o.e.x*TS-cx,o.e.y*TS-cy)}
+ for(const o of list){if(o.p){if(hurtT>0&&((T*12)|0)%2)continue;const px=Math.round(G.x)-cx,py=Math.round(G.y)-cy,fr=moving&&!busy&&!UI.stack.length?((anim|0)%2):0;
+   if(m.drawPlayer)m.drawPlayer(px,py,G.dir,fr);else person(px,py,G.dir,fr,C_PLAYER)}else drawEnt(o.e,o.e.x*TS-cx,o.e.y*TS-cy)}
  if(m.overlay)m.overlay(cx,cy);
  /* HUD strip: hearts, stamina, pack icons */
  ctx.globalAlpha=.86;r(0,0,VW,40,P.ink);ctx.globalAlpha=1;r(0,40,VW,1,P.dgray);
  for(let i=0;i<3;i++){const x=4+i*9,y=4,c=i<G.hp?P.red:P.dgray;r(x+1,y,2,1,c);r(x+4,y,2,1,c);r(x,y+1,7,2,c);r(x+1,y+3,5,1,c);r(x+2,y+4,3,1,c);r(x+3,y+5,1,1,c)}
  r(4,13,54,6,P.white);r(5,14,52,4,P.ink);r(5,14,Math.round(52*G.st/100),4,tired?P.orange:G.st<30?P.yellow:P.lgreen);
- G.inv.forEach((it,i)=>icon(it,64+i*11,12))}
+ G.inv.forEach((it,i)=>icon(it,64+i*11,12));
+ if(m.hudExtra)m.hudExtra()}
 function drawMenuBg(){r(0,0,VW,VH,P.navy);
  for(let i=0;i<40;i++){const h=h2(i,7);if(((T*2+i)|0)%7)r(h%256,(h>>8)%110,1,1,P.lgray)}
  for(let x=0;x<256;x++){const y=(34+Math.abs(x-150)*.95+h2(x>>2,3)%4)|0;r(x,y,1,VH-y,P.gray);if(y<84)r(x,y,1,Math.min(84-y,10+h2(x>>1,5)%6),P.white);
@@ -121,7 +123,7 @@ function hud(){const o=objective();let arrow='';
  const a=arrow+MAPS[G.map].name,b=o.text;
  if(a!==hudCache[0]){hudCache[0]=a;$('hRegion').textContent=a}
  if(b!==hudCache[1]){hudCache[1]=b;$('hQuest').textContent=b}
- let p='';if(!busy&&!UI.stack.length){if(!G.moved)p=TOUCH?'Move: arrow pad':'Move: WASD or arrow keys';else{const e=nearest();if(e)p=(TOUCH?'A: ':'E: ')+verbOf(e)}}
+ let p='';if(!busy&&!UI.stack.length){if(scene)p=scene.prompt||'';else if(!G.moved)p=TOUCH?'Move: arrow pad':'Move: WASD or arrow keys';else{const e=nearest();if(e)p=(TOUCH?'A: ':'E: ')+verbOf(e)}}
  const ph=p?'<span>'+p+'</span>':'';if(promptEl.innerHTML!==ph)promptEl.innerHTML=ph}
 function toastTick(dt){if(toastCur){toastCur.t-=dt;if(toastCur.t<=0){toastCur=null;toastEl.innerHTML=''}}else if(toasts.length){toastCur={t:toasts.length>2?1.3:2};toastEl.innerHTML='<span>'+esc(toasts.shift())+'</span>'}}
 
@@ -131,6 +133,7 @@ function moveFocus(box,d){const b=[...box.querySelectorAll('button:not([disabled
 addEventListener('keydown',e=>{initAudio();
  const tg=e.target.tagName,typing=tg==='TEXTAREA'||tg==='INPUT';
  if(e.key==='Escape'){e.preventDefault();if(typing)e.target.blur();if(dlg||busy)return;
+  if(scene&&!UI.stack.length){scene.quit();return}
   if(UI.stack.length>(mode==='menu'?1:0)){sfx('blip');pop()}else if(mode==='play'&&!UI.stack.length){sfx('blip');push(pauseView)}return}
  if(typing)return;
  const k=e.key.length===1?e.key.toLowerCase():e.key,up=k==='ArrowUp'||k==='w',down=k==='ArrowDown'||k==='s';
@@ -138,6 +141,7 @@ addEventListener('keydown',e=>{initAudio();
   if(e.repeat)return;if(k==='e'||k===' '||k==='Enter'){e.preventDefault();advance()}return}
  if(UI.stack.length){if(up||down){moveFocus(panel,up?-1:1);e.preventDefault()}else if(k==='e'&&!e.repeat){const a=document.activeElement;if(a&&panel.contains(a)&&a.tagName==='BUTTON')a.click()}return}
  if(mode!=='play')return;
+ if(scene){e.preventDefault();if(!e.repeat)scene.key(KM[k]||k);return}
  if(KM[k]){keys[KM[k]]=true;e.preventDefault();return}
  if(e.repeat||busy)return;
  if(k==='e'||k===' '){e.preventDefault();interact()}
@@ -148,7 +152,6 @@ addEventListener('blur',clearKeys);
 addEventListener('pointerdown',initAudio);
 
 /* touch controls: each pad button sends the same key events the keyboard does */
-const TOUCH=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 const touchEl=$('touch');
 const sendKey=(type,key)=>dispatchEvent(new KeyboardEvent(type,{key}));
 if(TOUCH){touchEl.classList.remove('hidden');
@@ -169,7 +172,7 @@ addEventListener('resize',fit);
 /* ---------------- boot ---------------- */
 let last=0;
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;musicTick();
- if(mode==='play'){if(!busy&&!UI.stack.length)update(dt);render();hud()}else drawMenuBg();
+ if(mode==='play'){if(scene&&!busy&&!UI.stack.length){scene.update(dt);if(scene)scene.render();else render()}else{if(!busy&&!UI.stack.length)update(dt);render()}hud()}else drawMenuBg();
  dialogTick(dt);toastTick(dt);requestAnimationFrame(frame)}
 checkWisdom(true);
 fit();UI.stack=[mainMenu];renderPanel();requestAnimationFrame(frame);

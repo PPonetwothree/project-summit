@@ -60,7 +60,7 @@ function wisdomHtml(){let h='<p class="dim">Ideas from <i>Personality Developmen
  LEVELS.forEach(L=>{const ws=WISDOM.filter(w=>w.level===L.id);if(!ws.length)return;const got=ws.filter(w=>J.wisdom[w.id]);
   h+='<h3>'+esc(L.name)+' <span class="dim">'+got.length+'/'+ws.length+'</span></h3>';
   got.forEach(w=>{h+='<div class="card"><h3>'+esc(w.title)+facetTag(w.facet)+'</h3><p>'+esc(w.idea)+'</p>'+(w.quote?'<p class="quote">&ldquo;'+esc(w.quote)+'&rdquo;</p>':'')+
-   '<p class="dim">Swami Vivekananda &middot; <i>'+esc(w.chapter)+'</i>'+(w.ref?' &middot; '+esc(w.ref):'')+'</p><p><span class="dim">Where you saw it:</span> '+esc(w.where)+'</p></div>'});
+   '<p class="dim">'+esc(w.by||'Swami Vivekananda')+' &middot; <i>'+esc(w.chapter)+'</i>'+(w.ref?' &middot; '+esc(w.ref):'')+'</p><p><span class="dim">Where you saw it:</span> '+esc(w.where)+'</p></div>'});
   if(got.length<ws.length)h+='<p class="dim">'+(ws.length-got.length)+' more page'+(ws.length-got.length>1?'s':'')+' to find here.</p>';
   if(CHECKS[L.id]&&got.length){const did=J.checks[L.id];h+='<div class="rowb">'+btn('check',(did?'Go over the questions again':'Answer the questions')+' ('+esc(CHECKS[L.id].who)+')',L.id,mode!=='play')+'</div>'+(mode!=='play'?'<p class="dim">Questions are asked in the game, during a climb.</p>':did?'<p class="ok">Questions answered on '+did+'.</p>':'')}});
  h+='<p class="dim">CW: <i>The Complete Works of Swami Vivekananda</i>, volume and page. Quotes are his own words.</p>';return h}
