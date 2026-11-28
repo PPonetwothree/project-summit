@@ -1,0 +1,26 @@
+# Static site: no build step. Netlify publishes the public/ folder as-is.
+[build]
+  publish = "public"
+  command = ""
+
+# Old filename still works if anyone shared it.
+[[redirects]]
+  from = "/project-summit.html"
+  to = "/"
+  status = 301
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # Everything is inline; nothing is loaded from other hosts.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-ancestors 'self'"
+
+# The game is one HTML file; always revalidate so players get updates.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
