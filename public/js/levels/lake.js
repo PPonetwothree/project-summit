@@ -28,13 +28,16 @@ function buildLake(){const W=40,H=32,g=[];
  const house=(x,y)=>{R(x,y,x+3,y+1,'r');R(x,y+2,x+3,y+2,'#');g[y+2][x+1]='o'};
  house(3,17);house(8,16);house(3,24);
  /* scattered trees, kept clear of people, the rut, the shore paths and the landing */
- const keep=[[7,21],[15,17],[29,15],[17,28],[10,24],[36,9],[35,10],[20,29],...RUT];
+ const keep=[[7,21],[15,17],[29,15],[17,28],[10,24],[36,9],[35,10],[20,29],[6,3],[7,3],...RUT];
  for(let y=3;y<H-1;y++)for(let x=1;x<W-1;x++)if(g[y][x]==='z'&&h2(x+500,y)%13===0&&!keep.some(k=>Math.abs(k[0]-x)<=1&&Math.abs(k[1]-y)<=1))g[y][x]='T';
- R(0,0,39,2,'Y');R(0,0,0,31,'Y');R(39,0,39,31,'Y');R(0,31,39,31,'Y');R(20,31,21,31,'d');
- return {w:W,h:H,g,name:'LAKE OF IMPRESSIONS',sky:P.navy,exits:{down:[20,31]},
+ R(0,0,39,2,'Y');R(0,0,0,31,'Y');R(39,0,39,31,'Y');R(0,31,39,31,'Y');R(20,31,21,31,'d');R(6,2,7,2,'y');
+ return {w:W,h:H,g,name:'LAKE OF IMPRESSIONS',sky:P.navy,exits:{up:[6,2],down:[20,31]},
+  /* y: the track up to the terraces opens once the lake is stilled */
+  swap:c=>c==='y'&&!done('lake')?'Y':c,
   get speed(){const f=feet(),c=tileAt('lake',f[0],f[1]);if(c==='B')return 26;const w=wearAt(f[0],f[1]);return w>=W_ROAD?80:w>=W_PATH?70:60},
   onLoad(){wearTouch={};lastTile='';initWear()},
   onStep(c,f,dt){if(c==='d'){leaveLake();return}
+   if(c==='y'){if(enterTerraces())run(terracesIntro);return}
    const k=wkey(f[0],f[1]);
    if(k!==lastTile){lastTile=k;if(c==='z'){G.wear[k]=Math.min(W_MAX,wearAt(f[0],f[1])+1);wearTouch[k]=T}
     if(c==='B'&&!G.flags.marsh){G.flags.marsh=1;toast('The marsh sucks at your boots. The old rut led straight here.');saveGame()}
@@ -144,7 +147,7 @@ async function stillPool(){
  await say(null,'Change the one who is looking, and what is seen changes with it. That is the oldest trick on the mountain, and the hardest.');
  remember('At the still pool, you saw: "'+['the village','yourself','the sky'][c]+'".');
  bump('awareness');ach('lakeStill');completeQuest('lake');
- await say(null,'This is as far as this version of the climb goes. Oda, by the pool, has a few questions if you want them. Everything below stays open.');saveGame()}
+ await say(null,'From the north shore, a track climbs toward terraced fields. Oda, by the pool, has a few questions if you want them first.');saveGame()}
 async function oda(){
  if(!done('lake')){await say('Oda','Look in the pool first.');return}
  if(!G.checks.lake){const c=await choose('Oda: "Five questions about the lake, if you like. Nothing hangs on them."',['Go on.','Later.']);if(c===0){await runCheck('lake');return}}
@@ -164,7 +167,8 @@ defineLevel({id:'lake',name:'Lake of Impressions',
  tiles:{
   z:drawMeadow,
   B:(x,y,tx,ty,h)=>{r(x,y,16,16,P.teal);r(x+h%10,y+(h>>4)%10,6,3,P.purple);r(x+(h>>8)%12,y+(h>>12)%12,4,2,P.dgray);r(x+(h>>16)%14,y+2,1,5,P.green);r(x+(h>>20)%14,y+7,1,6,P.lgreen)},
-  d:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+7,y+3,2,6,P.white);r(x+5,y+7,6,1,P.white);r(x+6,y+8,4,1,P.white)}},
+  d:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+7,y+3,2,6,P.white);r(x+5,y+7,6,1,P.white);r(x+6,y+8,4,1,P.white)},
+  y:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+h%12,y+(h>>4)%12,4,3,P.gray);r(x+7,y+6,2,7,P.white);r(x+5,y+8,6,1,P.white);r(x+6,y+7,4,1,P.white)}},
  entArt:{
   boat:(e,x,y)=>{r(x+1,y+7,14,6,P.purple);r(x+2,y+6,12,2,P.orange);r(x+7,y+1,1,6,P.lgray);r(x+8,y+2,4,4,P.white)},
   pool:(e,x,y)=>{r(x+1,y+3,14,11,P.lgray);r(x+2,y+4,12,9,P.navy);r(x+4,y+6,4,1,P.cyan);r(x+9,y+9,2,1,P.white)},
@@ -198,8 +202,8 @@ defineLevel({id:'lake',name:'Lake of Impressions',
   {id:'pool',map:'lake',x:20,y:10,kind:'pool',solid:true,verb:'Look in',act:stillPool},
   {id:'oda',map:'lake',x:22,y:8,kind:'npc',verb:'Talk',col:{hair:P.white,skin:P.yellow,body:P.lblue,legs:P.navy},act:oda},
   {id:'signRut',map:'lake',x:11,y:21,kind:'sign',verb:'Read',act:()=>say(null,'Someone has scratched on the post: EVERYONE GOES THIS WAY. Underneath, in another hand: AND EVERYONE GETS WET.')},
-  {id:'signTerr',map:'lake',x:6,y:4,kind:'sign',verb:'Read',act:()=>say(null,'Far up the slope, terraced fields climb the mountain: THE TERRACES OF WORK. The way is not open yet.')}],
- hint(){if(done('lake'))return {text:'You stilled the Lake of Impressions. The mountain is yours to wander.',at:null};return null},
+  {id:'signTerr',map:'lake',x:9,y:3,kind:'sign',verb:'Read',act:()=>say(null,done('lake')?'North, up the track: THE TERRACES OF WORK.':'North, up the track: THE TERRACES OF WORK. The track is washed out while the lake is this rough.')}],
+ hint(){if(done('lake')&&!G.q.wall)return {text:'Take the track from the north shore up to the Terraces of Work.',at:['lake',6,2]};return null},
  wisdom:[
   {id:'habit',title:'Character Is Repeated Habits',facet:'hand',chapter:'How to Change Our Character',ref:'CW i, 207-08',unlock:()=>done('groove'),
    idea:'Every act leaves an impression in the mind, like a ripple that fades on a lake and leaves a mark behind. Enough marks together become a habit, and habits are most of what we call character. That is good news: whatever was made by habit can be remade by habit.',

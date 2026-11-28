@@ -229,11 +229,63 @@ const testFn = async () => {
   await use('pell', [0]); check(G().q.lake.stage === 3 && inEll(Math.round(G().x / TS), Math.round((G().y + 2) / TS), ISLE_C), 'Pell rows you to the island');
   await use('pool', [1]); check(done('lake') && J.wisdom.yourself, 'still pool, Wisdom: "Change Yourself First"');
   await use('oda', [0, 1, 0, 1, 2, 1, 0]); check(G().checks.lake, "Oda's questions answered (with a retry)");
-  check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
+  check(WISDOM.filter(w => w.level === 'lake').every(w => J.wisdom[w.id]), 'all Lake of Impressions Wisdom pages unlocked');
   await use('isleBoat', [0]); check(Math.abs(G().x - place(35, 11).x) < 1, 'rowed back to the landing');
   check(G().mem.some(m => m.includes('Crake')), 'the lake meetings are remembered');
   p = place(20, 30); G().x = p.x; G().y = p.y; key('ArrowDown'); for (let i = 0; i < 60 && G().map === 'lake'; i++) step(1); key('ArrowDown', false);
   check(G().map === 'pass' && G().flags.above, 'the south path leads back down to the top of the pass');
+
+  /* ---- the Terraces of Work ---- */
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'lake')));
+  check(!solid(tileAt('lake', 6, 2)), 'the track north of the lake opens once it is still');
+  p = place(6, 4); G().x = p.x; G().y = p.y; key('ArrowUp'); for (let i = 0; i < 90 && G().map === 'lake'; i++) step(1); key('ArrowUp', false);
+  check(G().map === 'terraces' && SM.busy, 'the track from the lake reaches the terraces'); await talk();
+  check(G().q.wall && G().q.channel && G().q.orchard, 'three terrace quests started');
+  await use('pile'); check(!G().flags.carry, 'no stone-carrying before Hira asks');
+  await use('hira'); check(G().q.wall.stage === 1 && G().flags.tally, 'Hira pays by the stone and keeps a tally');
+  const tWalkable = (x, y) => { const c = tileAt('terraces', x, y); return c !== undefined && !solid(c) && !blocked(place(x, y).x, place(x, y).y) };
+  const tRoute = (a, b) => { const prev = new Map([[a.join(), null]]), q = [a];
+    while (q.length) { const c = q.shift(); if (c[0] === b[0] && c[1] === b[1]) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [c[0] + dx, c[1] + dy]; if (!prev.has(n.join()) && tWalkable(...n)) { prev.set(n.join(), c); q.push(n) } } }
+    const out = []; let k = b; while (k) { out.unshift(k); k = prev.get(k.join()) } return out };
+  const carryTimes = [], carrySt = [];
+  for (let n = 0; n < 6; n++) {
+    await use('pile'); check(G().flags.carry, 'stone ' + (n + 1) + ' lifted');
+    const from = [Math.round(G().x / TS), Math.round((G().y + 2) / TS)], rt = tRoute(from, [20, 22]);
+    const st0 = G().st, f0 = ts; await walkRoute(rt); carryTimes.push((ts - f0) / 1000); carrySt.push(st0 - G().st);
+    await use('gap');
+  }
+  const tallyT = carryTimes.slice(0, 3).reduce((a, b) => a + b) / 3, freeT = carryTimes.slice(3).reduce((a, b) => a + b) / 3;
+  check(freeT < tallyT * 0.85, 'without the tally the same carry is faster (' + tallyT.toFixed(1) + 's -> ' + freeT.toFixed(1) + 's)');
+  check(carrySt[0] > 20 && carrySt[4] <= 0, 'counting the pay drains stamina; carrying freely does not (' + carrySt.map(Math.round).join(',') + ')');
+  check(G().q.wall.stage === 3 && !G().flags.tally && tileAt('terraces', GAP_X + 5, 20) === 'K', 'the wall is whole, one stone per gap tile');
+  check(J.wisdom.master, 'Wisdom: "Work Like a Master"');
+  await use('hira'); check(done('wall') && J.wisdom.calm, 'wall quest complete, Wisdom: "Calm Hands Do the Most Work"');
+  await use('bao'); check(J.wisdom.love, 'Bao explains why the stones are light, Wisdom: "Love Greases the Wheels"');
+  // the broken channel
+  check(tileAt('terraces', 28, 30) === 'I', 'the lower terrace is flooded');
+  await use('pema', [1]); check(G().q.channel.stage === 0, 'blaming someone else changes nothing');
+  await use('pema', [2]); check(G().q.channel.stage === 0, 'blaming yourself changes nothing either');
+  await use('pema', [3]); check(G().q.channel.stage === 1 && J.wisdom.blame, 'owning the repair unlocks it, Wisdom: "Take the Whole Responsibility"');
+  for (let i = 0; i < 3; i++) await use('breach' + i);
+  check(G().flags.drained && tileAt('terraces', 28, 30) === 'h' && G().q.channel.stage === 2, 'three breaches mended, the flood drains');
+  await use('pema'); check(done('channel'), 'channel quest complete');
+  // saplings that grow while you are away
+  await use('nima'); for (let i = 0; i < 4; i++) await use('sap' + i);
+  check(G().q.orchard.stage === 2 && !G().flags.grown, 'four saplings planted');
+  p = place(19, 32); G().x = p.x; G().y = p.y; key('ArrowDown'); for (let i = 0; i < 60 && G().map === 'terraces'; i++) step(1); key('ArrowDown', false);
+  check(G().map === 'lake', 'walk back down to the lake');
+  p = place(6, 4); G().x = p.x; G().y = p.y; key('ArrowUp'); for (let i = 0; i < 90 && G().map === 'lake'; i++) step(1); key('ArrowUp', false);
+  check(G().map === 'terraces' && G().flags.grown && G().q.orchard.stage === 3 && !SM.busy, 'coming back, the saplings have grown');
+  await use('nima'); check(done('orchard') && J.wisdom.giver, 'orchard quest complete, Wisdom: "It Is the Giver Who Is Blessed"');
+  // the soup line and the traveller
+  await use('sona', [0]); check(!G().flags.soupLast, 'pushing to the front of the soup line');
+  await use('sona', [2]); check(G().flags.soupLast && J.wisdom.unselfish, 'going last, Bao shares his bowl, Wisdom: "I Will Be Last"');
+  await use('kel', [0, 0]); check(!G().flags.kelDone, 'demanding thanks from Kel');
+  await use('kel', [0, 2]); check(G().flags.kelDone && J.wisdom.give, 'giving with nothing expected, Wisdom: "Give, and There It Ends"');
+  await use('hira', [0, 0, 1, 2, 1, 2, 0]); check(G().checks.terraces, "Hira's questions answered (with a retry)");
+  check(objective().text.includes('terraces are in good order'), 'objective after the terraces: ' + objective().text);
+  check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
 
   /* ---- journal, travel, menus ---- */
   const wh = journalView('wisdom')().html;
@@ -248,6 +300,8 @@ const testFn = async () => {
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'lake')));
   check(G().map === 'lake' && !SM.busy, 'travel to the Lake of Impressions');
   check(routeTo(['valley', 18, 18])[2] === 31, 'compass from the lake points down toward the valley');
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'terraces')));
+  check(G().map === 'terraces' && !SM.busy, 'travel to the Terraces of Work');
   push(journalView('wisdom')); curView.on.check('valley'); await talk([1, 1, 0]);
   check(!UI.stack.length && J.checks.valley, 'questions can be retaken from the Wisdom tab');
   for (const v of [mainMenu, pauseView, packView, settingsView, questLogView, profileView]) v();

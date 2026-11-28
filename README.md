@@ -8,7 +8,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the level plan and phases.
 
 - `public/index.html`: the page, styles and touch controls.
 - `public/js/core.js`: shared engine pieces: constants, storage and save migration, audio, registries, dialogue, understanding checks.
-- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
+- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake, terraces). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
 - `public/js/ui.js`: menus, journal (including the Wisdom tab), travel.
 - `public/js/game.js`: update, render, input, boot.
 - `tests/playthrough.js`: headless playthrough of the whole climb.
