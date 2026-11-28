@@ -27,7 +27,10 @@ const SOLID=new Set('TWMb#orRHtCwXmk'); /* tiles that block; levels add their ow
 const TILE_ART={},ENT_ART={};           /* level-specific pixel art: TILE_ART[char](x,y,tx,ty,hash), ENT_ART[kind](e,x,y) */
 /* L: {id, name, maps, quests, ents, items, ach, found, solid, tiles, entArt, wisdom, check, hint}
    hint() returns the objective to show when no quest is active, or null to defer to the next level. */
+/* tile characters are one shared namespace: these are drawn by the shared library in game.js */
+const BASE_TILES='.,pTW=bMclr#oRHDtCwX_xkm';
 function defineLevel(L){LEVELS.push(L);
+ for(const k in L.tiles||{})if(BASE_TILES.includes(k)||TILE_ART[k])console.error('Level "'+L.id+'": tile character "'+k+'" is already used by another level. Pick another.');
  Object.assign(ITEMS,L.items);Object.assign(ACH,L.ach);Object.assign(FOUND,L.found);Object.assign(MAPS,L.maps);
  Object.assign(TILE_ART,L.tiles);Object.assign(ENT_ART,L.entArt);(L.solid||'').split('').forEach(c=>SOLID.add(c));
  (L.quests||[]).forEach(q=>{QUESTS.push(q);QD[q.id]=q});ENTS.push(...(L.ents||[]));
@@ -120,8 +123,11 @@ function objective(){
  for(const d of QUESTS){const s=G.q[d.id];if(s&&!s.done){const st=d.stages[s.stage];let t=d.title+': '+st.text;if(st.prog)t+=' ('+st.prog()+')';return {text:t,at:typeof st.at==='function'?st.at():st.at}}}
  for(const L of LEVELS){const h=L.hint&&L.hint();if(h)return h}
  return {text:'The mountain is yours to wander.',at:null}}
-/* compass: when the objective is on another map, point at that map's way out */
-function routeTo(t){if(t[0]===G.map)return t;const ex=MAPS[G.map].exits||{},e=ex[t[0]]||ex.any;return e?[G.map,e[0],e[1]]:t}
+/* compass: when the objective is on another map, point at that map's way out.
+   exits: {mapId:[tx,ty]} for a specific map, up/down for the next/previous region in climb order, any as a fallback. */
+const levelIndex=map=>LEVELS.findIndex(L=>L.maps&&map in L.maps);
+function routeTo(t){if(t[0]===G.map)return t;const ex=MAPS[G.map].exits||{},a=levelIndex(G.map),b=levelIndex(t[0]);
+ const e=ex[t[0]]||(b>a?ex.up:b<a?ex.down:null)||ex.any;return e?[G.map,e[0],e[1]]:t}
 function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dayBefore(s){const a=s.split('-').map(Number);return today(new Date(a[0],a[1]-1,a[2]-1))}
 function practised(){const set=new Set();for(const d in J.daily)if(J.daily[d].status==='done')set.add(d);for(const k in J.quests)if(J.quests[k].status==='done'&&J.quests[k].date)set.add(J.quests[k].date);return set}

@@ -175,23 +175,79 @@ const testFn = async () => {
   await talk(); check(done('ledge') && G().q.pass.stage === 4 && J.wisdom.focus, 'ledge complete, Wisdom: "Concentration and Letting Go"');
   await use('seat', [3]); check(done('pass') && J.wisdom.ahamkara, 'stone seat, Wisdom: "Who Is Riding?"');
   await use('ila', [0, 1, 0, 0, 2, 1]); check(G().checks.pass, "Ila's questions answered (with a retry)");
-  check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
-  check(objective().text.includes('Chariot Pass'), 'objective after the pass: ' + objective().text);
+  check(WISDOM.filter(w => w.level === 'pass').every(w => J.wisdom[w.id]), 'all Chariot Pass Wisdom pages unlocked');
+  check(objective().text.includes('Lake of Impressions') && routeTo(objective().at)[1] === 8, 'objective after the pass points north to the lake');
   // walk back down on foot through the gate
   p = place(15, 36); G().x = p.x; G().y = p.y; key('ArrowDown'); for (let i = 0; i < 120; i++) step(1); key('ArrowDown', false);
   check(G().y > 38 * TS, 'on foot, the gate lets you back down to the stable');
   await use('ved', [0]); check(G().flags.driving, 'Ved lends the cart again');
 
+  /* ---- the Lake of Impressions ---- */
+  G().flags.driving = 0; p = place(9, 2); G().x = p.x; G().y = p.y; key('ArrowUp');
+  for (let i = 0; i < 90 && G().map === 'pass'; i++) step(1); key('ArrowUp', false);
+  check(G().map === 'lake' && SM.busy, 'the path north from the pass reaches the lake'); await talk();
+  check(G().q.lake && wearAt(14, 22) === 9, 'lake quest started; the old rut is worn deep');
+  await use('wren'); check(!G().flags.att_wren, 'villagers only chat until Moss has explained the lake');
+  await use('moss'); check(G().q.lake.stage === 1 && G().q.groove, 'Moss explains habits and the four villagers');
+  // the old rut: follow it and end up in the marsh
+  p = place(12, 23); G().x = p.x; G().y = p.y; keys.right = true;
+  for (let i = 0; i < 240 && !G().flags.marsh; i++) step(1); clearKeys();
+  check(G().flags.marsh && MAPS.lake.speed === 26 && J.wisdom.counter, 'the old rut leads into the slow marsh, Wisdom: "Counter-Habits"');
+  // find a real walkable route round the marsh (BFS over tiles a player can stand on), then walk it back and forth
+  const walkable = (x, y) => { const c = tileAt('lake', x, y); return c !== undefined && !solid(c) && c !== 'B' && !blocked(place(x, y).x, place(x, y).y) };
+  const findRoute = (a, b) => { const prev = new Map([[a.join(), null]]), q = [a];
+    while (q.length) { const c = q.shift(); if (c[0] === b[0] && c[1] === b[1]) break;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [c[0] + dx, c[1] + dy]; if (!prev.has(n.join()) && walkable(...n)) { prev.set(n.join(), c); q.push(n) } } }
+    const out = []; let k = b; while (k) { out.unshift(k); k = prev.get(k.join()) } return out };
+  const route2 = findRoute([10, 25], [35, 11]);
+  check(route2.length > 20 && route2[0][0] === 10, 'a walkable route round the marsh exists (' + route2.length + ' tiles)');
+  async function walkRoute(rt) { for (const [tx, ty] of rt) { const t = place(tx, ty);
+      for (let i = 0; i < 120; i++) { const dx = t.x - G().x, dy = t.y - G().y; if (Math.abs(dx) < 2 && Math.abs(dy) < 2) break;
+        keys.left = dx < -1; keys.right = dx > 1; keys.up = dy < -1; keys.down = dy > 1; step(1); if (SM.busy) await talk() } } clearKeys() }
+  p = place(10, 25); G().x = p.x; G().y = p.y; let trips = 0;
+  while (G().q.groove.stage === 0 && trips < 12) { await walkRoute(trips % 2 ? [...route2].reverse() : route2); trips++; if (trips % 2 === 0) { p = place(10, 25); } }
+  if (G().q.groove.stage === 0) { await walkRoute(route2); }
+  check(G().q.groove.stage === 1, 'walking it ' + trips + ' times wears a path that holds all the way');
+  const mid = route2[(route2.length / 2) | 0]; G().x = place(...mid).x; G().y = place(...mid).y;
+  check(MAPS.lake.speed >= 70, 'walking on your own path is faster (speed ' + MAPS.lake.speed + ')');
+  await walkRoute([...route2].reverse()); await use('moss');
+  check(done('groove') && J.wisdom.habit, 'road complete, Wisdom: "Character Is Repeated Habits"');
+  // leave the rut alone and it grows over
+  const rut0 = wearAt(14, 22); for (let i = 0; i < 60 * 130; i++) step(1);
+  check(wearAt(14, 22) <= rut0 - 4, 'left alone, the old rut grows back over (' + rut0 + ' -> ' + wearAt(14, 22) + ')');
+  // the four villagers
+  check(storm() === 4, 'the lake is stormy before anyone is met well');
+  await use('wren', [1]); check(!G().flags.att_wren && storm() === 4, 'meeting Wren with envy explains, and leaves the lake rough');
+  await use('wren', [0]); check(G().flags.att_wren === 1 && storm() === 3, 'friendship toward happy Wren calms the lake');
+  await use('tam', [2]); await use('juni', [1]); check(J.wisdom.common, 'Wisdom: "Watch the Common Actions"');
+  await use('juni'); check(J.wisdom.tuned, 'Juni mentions the kindness spreading, Wisdom: "Minds Tuned Alike"');
+  check(storm() === 1 && G().q.lake.stage === 1, 'three met well');
+  await use('pell'); check(G().y < place(36, 12).y, 'Pell will not row in rough water');
+  await use('crake', [0]); check(!G().flags.att_crake && storm() === 1, 'hating Crake back explains, and the lake stays rough');
+  await use('crake', [3]); check(G().flags.att_crake === 1 && J.wisdom.circle && storm() === 0, 'calm indifference toward Crake, Wisdom: "What Goes Out Comes Back"');
+  check(G().q.lake.stage === 2 && J.wisdom.four, 'the lake is still, Wisdom: "Four Ways to Meet People"');
+  await use('pell', [0]); check(G().q.lake.stage === 3 && inEll(Math.round(G().x / TS), Math.round((G().y + 2) / TS), ISLE_C), 'Pell rows you to the island');
+  await use('pool', [1]); check(done('lake') && J.wisdom.yourself, 'still pool, Wisdom: "Change Yourself First"');
+  await use('oda', [0, 1, 0, 1, 2, 1, 0]); check(G().checks.lake, "Oda's questions answered (with a retry)");
+  check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
+  await use('isleBoat', [0]); check(Math.abs(G().x - place(35, 11).x) < 1, 'rowed back to the landing');
+  check(G().mem.some(m => m.includes('Crake')), 'the lake meetings are remembered');
+  p = place(20, 30); G().x = p.x; G().y = p.y; key('ArrowDown'); for (let i = 0; i < 60 && G().map === 'lake'; i++) step(1); key('ArrowDown', false);
+  check(G().map === 'pass' && G().flags.above, 'the south path leads back down to the top of the pass');
+
   /* ---- journal, travel, menus ---- */
   const wh = journalView('wisdom')().html;
   check(WISDOM.every(w => wh.includes(esc(w.title))) && wh.includes('CW vi, 49'), 'Wisdom tab lists every page with its source');
-  check(questLogView().html.includes('HEAD') && profileView().html.includes('Hand: 2'), 'Head/Heart/Hand tags in quest log and profile');
+  check(questLogView().html.includes('HEAD') && /Hand: [1-9]/.test(profileView().html), 'Head/Heart/Hand tags in quest log and profile');
   push(travelView); const tv = curView; curView.on.go(String(LEVELS.findIndex(L => L.id === 'valley')));
   check(G().map === 'valley' && G().y === place(START[0], START[1]).y, 'travel back to Base Camp');
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'forest')));
   check(G().map === 'forest' && !SM.busy, 'travel to the forest edge (no repeat intro)');
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'pass')));
   check(G().map === 'pass' && !G().flags.driving && !SM.busy, 'travel to the Chariot Pass stable');
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'lake')));
+  check(G().map === 'lake' && !SM.busy, 'travel to the Lake of Impressions');
+  check(routeTo(['valley', 18, 18])[2] === 31, 'compass from the lake points down toward the valley');
   push(journalView('wisdom')); curView.on.check('valley'); await talk([1, 1, 0]);
   check(!UI.stack.length && J.checks.valley, 'questions can be retaken from the Wisdom tab');
   for (const v of [mainMenu, pauseView, packView, settingsView, questLogView, profileView]) v();

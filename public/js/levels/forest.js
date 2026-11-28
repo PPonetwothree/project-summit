@@ -25,7 +25,7 @@ function buildForest(){const W=36,H=30,g=[];
  R(4,13,8,14,'R');R(4,15,8,15,'H');
  R(24,14,26,16,'W');
  R(0,0,35,0,'F');R(0,0,0,29,'F');R(35,0,35,29,'F');R(0,29,35,29,'F');R(17,29,18,29,'e');R(17,0,18,0,'n');
- return {w:W,h:H,g,name:'FOREST OF DOUBT',exits:{pass:[17,0],any:[17,29]},
+ return {w:W,h:H,g,name:'FOREST OF DOUBT',exits:{up:[17,0],down:[17,29]},
   /* g: brambles open once Sela is done; n: the road north to the Chariot Pass opens once you reach the clearing */
   swap:c=>c==='g'&&G.flags.thicket?'v':c==='n'&&!G.flags.clearing?'F':c,
   onStep(c,f,dt){if(c==='e')leaveForest();else if(c==='n'){if(enterPass())run(passIntro)}else if(f[1]<=4&&G.flags.thicket&&!G.flags.clearing)run(clearing);else wispTick(dt)},

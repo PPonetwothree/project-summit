@@ -49,7 +49,7 @@ function settingsView(){return {cls:'small',html:'<h2>SETTINGS</h2>'+btn('music'
  on:{music(){S.music=!S.music;saveSettings();renderPanel(true)},sfx(){S.sfx=!S.sfx;saveSettings();renderPanel(true)},fast(){S.fast=!S.fast;saveSettings();renderPanel(true)},
   erase(){push(confirmView('Erase your saved climb and your whole journal, Wisdom pages included? This cannot be undone.',()=>{store.del(K.save);store.del(K.oldSave);store.del(K.journal);G=newGame();J=newJournal();toMenu()}))},back(){pop()}}}}
 /* travel between regions already reached (lets a teacher jump back to a lesson) */
-const levelOf=map=>LEVELS.find(L=>L.maps&&map in L.maps);
+const levelOf=map=>LEVELS[levelIndex(map)];
 function travelView(){const here=levelOf(G.map);let h='<h2>TRAVEL</h2><p class="dim">Go back to any part of the climb you have reached.</p>';
  LEVELS.forEach((L,i)=>{if(L.travel&&L.travel.reached())h+=btn('go',L.travel.label+(L===here?' (you are here)':''),i,L===here&&L.id!=='valley')});
  return {cls:'small',html:h+btn('back','Back'),on:{go(i){closeAll();LEVELS[+i].travel.go();saveGame()},back(){pop()}}}}

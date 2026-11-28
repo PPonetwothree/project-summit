@@ -38,13 +38,14 @@ function buildPass(){const W=30,H=46,g=[];
  for(let y=39;y<=44;y++)for(let x=6;x<=24;x++)open(x,y);
  R(9,40,12,40,'R');R(9,41,12,41,'H');
  R(1,38,28,38,'Y');R(14,38,16,38,'G');
- R(0,0,29,0,'Y');R(0,0,0,45,'Y');R(29,0,29,45,'Y');R(0,45,29,45,'Y');R(14,45,15,45,'e');
- return {w:W,h:H,g,name:'THE CHARIOT PASS',sky:P.navy,exits:{any:[14,45]},
-  /* the gate opens for the cart, and for anyone walking back down from above */
-  swap:c=>c==='G'&&(G.flags.driving||G.flags.above)?'q':c,
+ R(0,0,29,0,'Y');R(0,0,0,45,'Y');R(29,0,29,45,'Y');R(0,45,29,45,'Y');R(14,45,15,45,'e');R(8,0,9,0,'u');
+ return {w:W,h:H,g,name:'THE CHARIOT PASS',sky:P.navy,exits:{up:[8,0],down:[14,45]},
+  /* the gate opens for the cart, and for anyone walking back down from above; u: the path to the lake opens once the pass is done */
+  swap:c=>c==='G'&&(G.flags.driving||G.flags.above)?'q':c==='u'&&!done('pass')?'Y':c,
   get speed(){return G.flags.driving?64:60},
   get noRun(){return !!G.flags.driving},
   onStep(c,f,dt){if(c==='e'){leavePass();return}
+   if(c==='u'){if(enterLake())run(lakeIntro);return}
    if(G.y<37*TS)G.flags.above=1;else if(G.y>39*TS)G.flags.above=0;
    if(!G.flags.driving)return;
    if(f[1]<=3){G.flags.driving=0;clearKeys();toast('You leave the cart and the horses at the top of the pass.');saveGame();return}
@@ -134,7 +135,7 @@ async function ahamkaraSeat(){const s=G.q.pass;
  await say(null,'The better you know who is really riding, the less a bad stretch of road can shake you.');
  remember('At the top of the pass, asked who was riding, you said: "'+['the cart','the horses','the driver','the one who rides'][c]+'".');
  bump('humility');ach('passTop');completeQuest('pass');
- await say(null,'This is as far as this version of the climb goes. Ila, by the seat, has a few questions if you want them. The pass, the forest and the valley stay open.');saveGame()}
+ await say(null,'Behind the seat, a narrow path climbs north toward water you can hear but not yet see. Ila, by the seat, has a few questions if you want them first.');saveGame()}
 async function ila(){
  if(!done('pass')){await say('Ila','Sit on the seat first. Then we can talk.');return}
  if(!G.checks.pass){const c=await choose('Ila: "You drove the whole pass. Shall we see what came up with you? Four questions."',['Go on.','Later.']);if(c===0){await runCheck('pass');return}}
@@ -193,6 +194,7 @@ defineLevel({id:'pass',name:'The Chariot Pass',
  tiles:{
   Y:(x,y,tx,ty,h)=>{r(x,y,16,16,P.gray);r(x+h%10,y+(h>>3)%10,5,3,P.dgray);r(x+(h>>6)%11,y+(h>>9)%11,3,2,P.lgray);if(ty===0){r(x,y,16,6,P.white);r(x+h%8,y+6,5,2,P.white)}},
   q:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+h%12,y+(h>>4)%12,4,3,P.gray);r(x+(h>>8)%12,y+(h>>12)%12,3,2,P.gray);r(x+(h>>16)%14,y+(h>>20)%14,1,1,P.white)},
+  u:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+h%12,y+(h>>4)%12,4,3,P.gray);r(x+7,y+6,2,7,P.white);r(x+5,y+8,6,1,P.white);r(x+6,y+7,4,1,P.white)},
   G:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x,y+5,16,2,P.purple);r(x,y+10,16,2,P.purple);r(x+2,y+3,2,11,P.orange);r(x+12,y+3,2,11,P.orange)}},
  entArt:{lure:drawLure,
   shrine:(e,x,y)=>{r(x+3,y+4,10,11,P.lgray);r(x+2,y+14,12,2,P.gray);r(x+5,y+6,6,1,P.gray);r(x+5,y+9,6,1,P.gray);r(x+5,y+12,4,1,P.gray);if(e.id==='manas'){r(x+4,y+2,8,2,P.lgray);r(x+7,y+6,1,7,P.dgray)}},
@@ -225,8 +227,8 @@ defineLevel({id:'pass',name:'The Chariot Pass',
   {id:'ledgeSpot',map:'pass',x:9,y:10,kind:'ledge',solid:true,verb:'Sit',act:ledgeSpot},
   {id:'seat',map:'pass',x:17,y:2,kind:'seat',solid:true,verb:'Sit',act:ahamkaraSeat},
   {id:'ila',map:'pass',x:14,y:2,kind:'npc',verb:'Talk',col:{hair:P.lgray,skin:P.yellow,body:P.teal,legs:P.dgray},act:ila},
-  {id:'signLake',map:'pass',x:20,y:1,kind:'sign',verb:'Read',act:()=>say(null,'Further up: THE LAKE OF IMPRESSIONS. The path is not open yet.')}],
- hint(){if(done('pass')&&done('ledge'))return {text:'You drove the Chariot Pass. The mountain is yours to wander.',at:null};return null},
+  {id:'signLake',map:'pass',x:10,y:1,kind:'sign',verb:'Read',act:()=>say(null,done('pass')?'North: THE LAKE OF IMPRESSIONS.':'North: THE LAKE OF IMPRESSIONS. Sit on the seat before you go.')}],
+ hint(){if(done('pass')&&done('ledge')&&!G.q.lake)return {text:'Take the path north from the top of the pass to the Lake of Impressions.',at:['pass',8,0]};return null},
  wisdom:[
   {id:'chariot',title:'The Chariot',facet:'head',by:"From the book's introduction",chapter:'Introduction, after the Katha Upanishad',ref:'quote: CW vi, 30',unlock:()=>G.q.pass&&G.q.pass.stage>=1,
    idea:'An ancient picture of a person: you are the one riding, the body is the chariot, buddhi (judgement and will) is the charioteer, the mind is the reins, and the five senses are the horses. With an alert driver and trained horses, the chariot arrives. With a sleeping driver and wild horses, it crashes. Vivekananda pointed out how rarely we really hold the reins.',

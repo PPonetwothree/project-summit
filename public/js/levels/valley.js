@@ -21,7 +21,7 @@ function buildValley(){const W=40,H=30,g=[];
   [29,10],[36,9],[37,11],[36,12],[30,13],[35,14],[29,19],[30,20],[32,19],[34,21],[36,18],[37,20],[30,24],[31,22]].forEach(([x,y])=>g[y][x]='T');
  return {w:W,h:H,g,name:'VALLEY OF IDENTITY',sky:P.navy,weather:true,
   swap:c=>c==='b'&&G.flags.bridge?'=':c,
-  exits:{house:[32,13],any:[19,1]},
+  exits:{house:[32,13],up:[19,1]},
   onStep(c,f){if(c==='D'){const p=place(5,6);G.map='house';G.x=p.x;G.y=p.y;G.dir='up';clearKeys();if(G.q.mirror&&G.q.mirror.stage===0)setStage('mirror',1)}
    else if(f[1]<=1){if(!G.flags.trailhead)run(trailhead);else if(enterForest())run(forestIntro)}},
   overlay(){if(!weather.rain)return;ctx.globalAlpha=.16;r(0,0,VW,VH,P.navy);ctx.globalAlpha=.7;for(let i=0;i<46;i++){const x=(h2(i,1)%280+T*40)%280-12,y=(h2(i,2)%240+T*260*(1+i%3*.15))%240;r(x|0,y|0,1,4,P.lblue)}ctx.globalAlpha=1}}}

@@ -8,7 +8,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the level plan and phases.
 
 - `public/index.html`: the page, styles and touch controls.
 - `public/js/core.js`: shared engine pieces: constants, storage and save migration, audio, registries, dialogue, understanding checks.
-- `public/js/levels/*.js`: one file per region (valley, forest, pass). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
+- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
 - `public/js/ui.js`: menus, journal (including the Wisdom tab), travel.
 - `public/js/game.js`: update, render, input, boot.
 - `tests/playthrough.js`: headless playthrough of the whole climb.
@@ -20,7 +20,7 @@ Scripts load in order (see `index.html`): core, levels in climb order, ui, game.
 
 1. Create `public/js/levels/<name>.js` and call `defineLevel({...})` (see `forest.js` for a full example: map hooks, tile art, wisps, Teaching pages, questions).
 2. Add its `<script>` tag in `index.html` after the previous level.
-3. Link it in: an exit from the previous region and its `travel` entry.
+3. Link it in: an exit from the previous region, its `travel` entry, and `exits.up / down` for the compass. Tile characters are shared by all levels: pick unused ones (a clash is reported at load).
 4. Extend `tests/playthrough.js` and run it.
 
 ## Run and test locally
