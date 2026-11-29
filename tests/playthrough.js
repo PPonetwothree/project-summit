@@ -284,7 +284,47 @@ const testFn = async () => {
   await use('kel', [0, 0]); check(!G().flags.kelDone, 'demanding thanks from Kel');
   await use('kel', [0, 2]); check(G().flags.kelDone && J.wisdom.give, 'giving with nothing expected, Wisdom: "Give, and There It Ends"');
   await use('hira', [0, 0, 1, 2, 1, 2, 0]); check(G().checks.terraces, "Hira's questions answered (with a retry)");
-  check(objective().text.includes('terraces are in good order'), 'objective after the terraces: ' + objective().text);
+  check(objective().text.includes('Ridge of the Ideal') && routeTo(objective().at)[1] === 16, 'objective after the terraces points up to the ridge');
+  check(WISDOM.filter(w => w.level === 'terraces').every(w => J.wisdom[w.id]), 'all Terraces of Work Wisdom pages unlocked');
+
+  /* ---- the Ridge of the Ideal ---- */
+  check(!solid(tileAt('terraces', 16, 3)), 'the path to the ridge opens once the terrace work is done');
+  p = place(16, 5); G().x = p.x; G().y = p.y; key('ArrowUp'); for (let i = 0; i < 90 && G().map === 'terraces'; i++) step(1); key('ArrowUp', false);
+  check(G().map === 'ridge' && SM.busy, 'the path from the terraces reaches the ridge'); await talk();
+  check(G().q.ridge && solid(tileAt('ridge', ridgeX(STEP_Y), STEP_Y)), 'ridge quest started; the Step is too high alone');
+  await use('ansel', [1]); check(G().ideal === 'strong' && G().q.ridge.stage === 1 && J.wisdom.oneidea, 'Ansel asks for one ideal, Wisdom: "Take Up One Idea"');
+  // climb by autopilot: head up the centre of the ridge; brace=true holds Shift whenever the wind is up
+  async function climb(toY, brace, maxS = 120, stopOnFall) { const f0 = G().ridgeFalls || 0; let frames = 0;
+    while (Math.round((G().y + 2) / TS) > toY && frames++ < 60 * maxS && !(stopOnFall && (G().ridgeFalls || 0) > f0 && !SM.busy)) {
+      if (SM.busy) { await talk(); continue }
+      const ty = feet()[1], t = place(ridgeX(ty), ty), dx = t.x - G().x; // stay centred on the row you are on
+      if (brace && wind.phase !== 'calm') { keys.shift = true; keys.left = keys.right = keys.up = false }
+      else { keys.shift = false; keys.up = Math.abs(dx) <= 6; const steer = wind.phase === 'blow' ? false : Math.abs(dx) > 2; keys.left = steer && dx < 0; keys.right = steer && dx > 0 }
+      step(1) }
+    clearKeys(); return (G().ridgeFalls || 0) - f0 }
+  let fell = await climb(37, false, 40, true);
+  check(fell >= 1 && G().marks.length >= 1 && J.wisdom.mistakes, 'without bracing, a gust pushes you off; a stake marks why, Wisdom: "Bless Your Mistakes"');
+  check(G().marks[0].why.includes('gust'), 'the stake says what went wrong: ' + G().marks[0].why);
+  check(Math.round((G().y + 2) / TS) >= 57, 'you slide back to the last cairn');
+  fell = await climb(44, true); check(fell === 0, 'bracing in the gusts, you reach the warm hut without a fall');
+  await use('hut', [1, 1]); check(G().flags.lingered && G().st <= 40 && J.wisdom.pleasure, 'lingering in the hut leaves you stiff, Wisdom: "Pleasure Is Not the Goal"');
+  await use('hut', [0]); check(G().st === 100, 'resting and going on restores you');
+  fell = await climb(37, true); check(fell === 0, 'braced through the second windy stretch to Tova\'s ledge');
+  // the Step alone
+  p = place(ridgeX(30), 30); G().x = p.x; G().y = p.y; keys.up = true; for (let i = 0; i < 90; i++) step(1); clearKeys();
+  check(Math.round((G().y + 2) / TS) >= 29, 'alone, the Step blocks the way');
+  await use('tova', [0]); check(!G().flags.roped, 'pitying Tova gets you nowhere');
+  await use('tova', [2]); check(G().flags.roped && G().q.rope.stage === 1 && J.wisdom.equal, 'roping up as equals, Wisdom: "Do Not Pity: Be Equals"');
+  const ahead = place(ridgeX(31), 31); G().x = ahead.x; G().y = ahead.y; step(1);
+  check(tovaDist() > 56 && MAPS.ridge.speed === 34, 'run ahead and the rope goes tight (speed ' + MAPS.ridge.speed + ')');
+  for (let i = 0; i < 60 * 6; i++) step(1);
+  check(tovaDist() < 30, 'Tova catches up along your trail');
+  fell = await climb(26, true);
+  check(G().flags.stepDone && G().q.rope.stage === 2 && J.wisdom.thou, 'with Tova close, you climb the Step together, Wisdom: "Not I, but Thou"');
+  fell = await climb(5, true); check(fell === 0, 'braced through the last windy stretch');
+  check(done('ridge') && done('rope') && J.wisdom.thousand && J.wisdom.virtue, 'top of the ridge, together: Wisdom "A Thousand Times" and "What Is Virtue?"');
+  await use('tova', [0, 0, 1, 1, 1, 2, 0]); check(G().checks.ridge, "Tova's questions answered (with a retry)");
+  check(G().mem.some(m => m.includes('ideal')) && G().mem.some(m => m.includes('Tova')), 'the ridge is remembered');
   check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
 
   /* ---- journal, travel, menus ---- */
@@ -302,6 +342,8 @@ const testFn = async () => {
   check(routeTo(['valley', 18, 18])[2] === 31, 'compass from the lake points down toward the valley');
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'terraces')));
   check(G().map === 'terraces' && !SM.busy, 'travel to the Terraces of Work');
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'ridge')));
+  check(G().map === 'ridge' && !SM.busy, 'travel to the Ridge of the Ideal');
   push(journalView('wisdom')); curView.on.check('valley'); await talk([1, 1, 0]);
   check(!UI.stack.length && J.checks.valley, 'questions can be retaken from the Wisdom tab');
   for (const v of [mainMenu, pauseView, packView, settingsView, questLogView, profileView]) v();

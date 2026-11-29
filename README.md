@@ -8,7 +8,7 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the level plan and phases.
 
 - `public/index.html`: the page, styles and touch controls.
 - `public/js/core.js`: shared engine pieces: constants, storage and save migration, audio, registries, dialogue, understanding checks.
-- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake, terraces). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
+- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake, terraces, ridge). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
 - `public/js/ui.js`: menus, journal (including the Wisdom tab), travel.
 - `public/js/game.js`: update, render, input, boot.
 - `tests/playthrough.js`: headless playthrough of the whole climb.
@@ -45,7 +45,7 @@ node tests/playthrough.js
 
 ## Controls
 
-- Keyboard: WASD / arrows to move, Shift to run (to tighten the reins while driving), E or Space to interact, J journal, I pack, Esc pause.
+- Keyboard: WASD / arrows to move, Shift to run (tighten the reins while driving, brace against the wind on the ridge), E or Space to interact, J journal, I pack, Esc pause.
 - Touch: on-screen arrow pad, A interact, B back/pause, RUN toggle (reins while driving), JRNL journal.
 - At the Ledge of One Point: press the arrow pointing toward a thought to let it go; Esc stands up.
 

@@ -13,6 +13,7 @@
    I flooded soil (slow, dries when the channel is mended), a path back down to the lake */
 const GAP_X=18,STONES_TALLY=3,STONES_FREE=3,BREACHES=[[36,23],[36,25],[36,30]],SAPS=[[9,16],[13,16],[17,16],[21,16]];
 const carrying=()=>!!G.flags.carry;
+const terracesDone=()=>done('wall')&&done('channel')&&done('orchard');
 function buildTerraces(){const W=40,H=34,g=[];
  for(let y=0;y<H;y++){g[y]=[];for(let x=0;x<W;x++)g[y][x]='h'}
  const R=(x0,y0,x1,y1,c)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)g[y][x]=c};
@@ -23,11 +24,13 @@ function buildTerraces(){const W=40,H=34,g=[];
  R(26,28,35,32,'I');
  R(37,4,37,32,'W');
  for(const [x,y] of [[2,5],[5,9],[30,6],[34,10],[12,4],[27,11]])g[y][x]='T';
- R(0,0,39,3,'Y');R(0,0,0,33,'Y');R(38,0,39,33,'Y');R(0,33,39,33,'Y');R(19,33,20,33,'a');
- return {w:W,h:H,g,name:'TERRACES OF WORK',sky:P.navy,weather:true,exits:{down:[19,33]},
-  swap:c=>c>='1'&&c<='6'?((G.wallN||0)>=+c?'K':'L'):c==='I'&&G.flags.drained?'h':c,
+ R(0,0,39,3,'Y');R(0,0,0,33,'Y');R(38,0,39,33,'Y');R(0,33,39,33,'Y');R(19,33,20,33,'a');R(16,3,17,3,'j');
+ return {w:W,h:H,g,name:'TERRACES OF WORK',sky:P.navy,weather:true,exits:{up:[16,3],down:[19,33]},
+  /* j: the path up to the ridge opens once all three terrace jobs are done */
+  swap:c=>c>='1'&&c<='6'?((G.wallN||0)>=+c?'K':'L'):c==='I'&&G.flags.drained?'h':c==='j'&&!terracesDone()?'Y':c,
   get speed(){const f=feet(),c=tileAt('terraces',f[0],f[1]);if(c==='I')return 30;if(!carrying())return 60;return G.flags.tally?(G.st<=1?20:40):54},
   onStep(c,f,dt){if(c==='a'){leaveTerraces();return}
+   if(c==='j'){if(enterRidge())run(ridgeIntro);return}
    if(carrying()&&G.flags.tally){G.st=Math.max(0,G.st-12*dt);if(G.st<=0&&!G.flags.tallyTired){G.flags.tallyTired=1;toast('Your arms ache. You keep working out what the stone is worth.')}}},
   onLoad(){},
   drawPlayer(x,y,dir,fr){person(x,y,dir,fr,C_PLAYER);if(carrying()){r(x+3,y-6,10,6,P.gray);r(x+4,y-5,8,2,P.lgray);r(x+3,y-1,2,2,C_PLAYER.skin);r(x+11,y-1,2,2,C_PLAYER.skin)}},
@@ -161,7 +164,8 @@ defineLevel({id:'terraces',name:'Terraces of Work',
   K:(x,y,tx,ty,h)=>{r(x,y,16,16,P.gray);r(x,y+5,16,1,P.dgray);r(x,y+11,16,1,P.dgray);r(x+(tx%2?4:10),y,1,5,P.dgray);r(x+(tx%2?11:3),y+6,1,5,P.dgray);r(x+7,y+12,1,4,P.dgray);r(x,y,16,1,P.lgray)},
   S:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);for(let i=0;i<4;i++)r(x,y+i*4+3,16,1,P.gray)},
   L:(x,y,tx,ty,h)=>{r(x,y,16,16,P.orange);r(x+1,y+6,6,5,P.gray);r(x+8,y+9,7,5,P.dgray);r(x+4,y+11,5,4,P.lgray);r(x+10,y+4,4,3,P.gray)},
-  a:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+7,y+3,2,6,P.white);r(x+5,y+7,6,1,P.white);r(x+6,y+8,4,1,P.white)}},
+  a:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+7,y+3,2,6,P.white);r(x+5,y+7,6,1,P.white);r(x+6,y+8,4,1,P.white)},
+  j:(x,y,tx,ty,h)=>{r(x,y,16,16,P.lgray);r(x+h%12,y+(h>>4)%12,4,3,P.gray);r(x+7,y+6,2,7,P.white);r(x+5,y+8,6,1,P.white);r(x+6,y+7,4,1,P.white)}},
  entArt:{
   pile:(e,x,y)=>{r(x+1,y+8,14,7,P.gray);r(x+3,y+4,10,5,P.lgray);r(x+2,y+9,5,2,P.dgray);r(x+9,y+11,5,2,P.dgray);r(x+6,y+5,4,2,P.gray)},
   breach:(e,x,y)=>{if(G.flags['br'+BREACHES.findIndex(b=>b[0]===e.x&&b[1]===e.y)]){r(x+2,y+6,12,8,P.gray);r(x+3,y+5,10,2,P.green);return}
@@ -205,8 +209,8 @@ defineLevel({id:'terraces',name:'Terraces of Work',
   {id:'nima',map:'terraces',x:27,y:16,kind:'npc',verb:'Talk',col:{hair:P.lgray,skin:P.orange,body:P.teal,legs:P.dgray},act:nima},
   ...SAPS.map((s,i)=>({id:'sap'+i,map:'terraces',x:s[0],y:s[1],kind:'sap',verb:'Plant',act:sapling(i)})),
   {id:'kel',map:'terraces',x:20,y:7,kind:'npc',verb:'Talk',col:{hair:P.dgray,skin:P.yellow,body:P.purple,legs:P.ink},act:kel},
-  {id:'signRidge',map:'terraces',x:23,y:5,kind:'sign',verb:'Read',act:()=>say(null,'Above the last terrace, a bare ridge runs up toward the summit: THE RIDGE OF THE IDEAL. The way is not open yet.')}],
- hint(){if(done('wall')&&done('channel')&&done('orchard'))return {text:'The terraces are in good order. The mountain is yours to wander.',at:null};return null},
+  {id:'signRidge',map:'terraces',x:19,y:4,kind:'sign',verb:'Read',act:()=>say(null,terracesDone()?'Up the path: THE RIDGE OF THE IDEAL.':'Up the path: THE RIDGE OF THE IDEAL. Hira keeps the gate shut until the terrace work is done.')}],
+ hint(){if(terracesDone()&&!G.q.ridge)return {text:'The terraces are in good order. Take the path up to the Ridge of the Ideal.',at:['terraces',16,3]};return null},
  wisdom:[
   {id:'master',title:'Work Like a Master',facet:'hand',chapter:'Work Like a Master',ref:'CW i, 57',unlock:()=>G.q.wall&&G.q.wall.stage>=3,
    idea:'Everyone works. The question is how. Vivekananda said most work is slave\'s work: done for the whip, the pay or the applause, and it brings misery. Work done freely, for its own sake or out of love, is a master\'s work. "I work for work\'s sake" is easy to say, he added, and very hard to do.',
