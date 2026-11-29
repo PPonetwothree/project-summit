@@ -100,21 +100,21 @@ function render(){const m=MAPS[G.map],mw=m.w*TS,mh=m.h*TS;
  for(let ty=y0;ty<=y0+14;ty++)for(let tx=x0;tx<=x0+16;tx++)drawTile(tileAt(G.map,tx,ty),tx*TS-cx,ty*TS-cy,tx,ty);
  const list=ENTS.filter(e=>entVisible(e)&&e.kind!=='spot').map(e=>({y:e.y*TS,e}));list.push({y:G.y,p:1});list.sort((a,b)=>a.y-b.y);
  const moving=keys.left||keys.right||keys.up||keys.down;
- for(const o of list){if(o.p){if(hurtT>0&&((T*12)|0)%2)continue;const px=Math.round(G.x)-cx,py=Math.round(G.y)-cy,fr=moving&&!busy&&!UI.stack.length?((anim|0)%2):0;
+ for(const o of list){if(o.p){if(hurtT>0&&!S.calm&&((T*12)|0)%2)continue;const px=Math.round(G.x)-cx,py=Math.round(G.y)-cy,fr=moving&&!busy&&!UI.stack.length?((anim|0)%2):0;
    if(m.drawPlayer)m.drawPlayer(px,py,G.dir,fr);else person(px,py,G.dir,fr,C_PLAYER)}else drawEnt(o.e,o.e.x*TS-cx,o.e.y*TS-cy)}
  if(m.overlay)m.overlay(cx,cy);
  /* HUD strip: hearts, stamina, pack icons */
  ctx.globalAlpha=.86;r(0,0,VW,40,P.ink);ctx.globalAlpha=1;r(0,40,VW,1,P.dgray);
  for(let i=0;i<3;i++){const x=4+i*9,y=4,c=i<G.hp?P.red:P.dgray;r(x+1,y,2,1,c);r(x+4,y,2,1,c);r(x,y+1,7,2,c);r(x+1,y+3,5,1,c);r(x+2,y+4,3,1,c);r(x+3,y+5,1,1,c)}
  r(4,13,54,6,P.white);r(5,14,52,4,P.ink);r(5,14,Math.round(52*G.st/100),4,tired?P.orange:G.st<30?P.yellow:P.lgreen);
- G.inv.forEach((it,i)=>icon(it,64+i*11,12));
+ if(!m.hideInv)G.inv.forEach((it,i)=>icon(it,64+i*11,12));
  if(m.hudExtra)m.hudExtra()}
 function drawMenuBg(){r(0,0,VW,VH,P.navy);
- for(let i=0;i<40;i++){const h=h2(i,7);if(((T*2+i)|0)%7)r(h%256,(h>>8)%110,1,1,P.lgray)}
+ const mt=S.calm?0:T;for(let i=0;i<40;i++){const h=h2(i,7);if(S.calm||((mt*2+i)|0)%7)r(h%256,(h>>8)%110,1,1,P.lgray)}
  for(let x=0;x<256;x++){const y=(34+Math.abs(x-150)*.95+h2(x>>2,3)%4)|0;r(x,y,1,VH-y,P.gray);if(y<84)r(x,y,1,Math.min(84-y,10+h2(x>>1,5)%6),P.white);
   const y2=(112+Math.abs(x-52)*.7+h2(x>>2,9)%3)|0;r(x,y2,1,VH-y2,P.dgray);
   const y3=(186+Math.sin(x*.05)*8+h2(x>>1,11)%2)|0;r(x,y3,1,VH-y3,P.teal)}
- for(let i=0;i<34;i++){const x=(h2(i,1)%256+T*8*(1+i%3))%256,y=(h2(i,2)%224+T*14*(1+i%2))%224;r(x|0,y|0,1,1,P.white)}}
+ for(let i=0;i<34;i++){const x=(h2(i,1)%256+mt*8*(1+i%3))%256,y=(h2(i,2)%224+mt*14*(1+i%2))%224;r(x|0,y|0,1,1,P.white)}}
 const ARROWS=['→','↘','↓','↙','←','↖','↑','↗'];
 let hudCache=['',''];
 function hud(){const o=objective();let arrow='';
@@ -151,6 +151,17 @@ addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;
 addEventListener('blur',clearKeys);
 addEventListener('pointerdown',initAudio);
 
+/* gamepad: d-pad or left stick moves, A acts, B / Start pauses, X / RB / RT runs (and braces), Y opens the journal.
+   Each button sends the same key events the keyboard does, so menus and dialogue work too. */
+const PAD_BTN={0:'e',1:'Escape',9:'Escape',2:'Shift',5:'Shift',7:'Shift',3:'j',12:'ArrowUp',13:'ArrowDown',14:'ArrowLeft',15:'ArrowRight'};
+let padHeld={};
+function padTick(){const gp=typeof navigator!=='undefined'&&navigator.getGamepads?[...navigator.getGamepads()].find(p=>p&&p.connected):null;if(!gp){if(Object.keys(padHeld).length){for(const k in padHeld)sendKey('keyup',k);padHeld={}}return}
+ const now={};for(const b in PAD_BTN){const v=gp.buttons[b];if(v&&(v.pressed||v.value>.5))now[PAD_BTN[b]]=1}
+ const ax=gp.axes[0]||0,ay=gp.axes[1]||0;if(ax<-.5)now.ArrowLeft=1;if(ax>.5)now.ArrowRight=1;if(ay<-.5)now.ArrowUp=1;if(ay>.5)now.ArrowDown=1;
+ for(const k in now)if(!padHeld[k]){initAudio();sendKey('keydown',k)}
+ for(const k in padHeld)if(!now[k])sendKey('keyup',k);padHeld=now}
+addEventListener('gamepadconnected',()=>toast('Gamepad connected. A: act, B: pause, X: run.'));
+
 /* touch controls: each pad button sends the same key events the keyboard does */
 const touchEl=$('touch');
 const sendKey=(type,key)=>dispatchEvent(new KeyboardEvent(type,{key}));
@@ -163,17 +174,20 @@ if(TOUCH){touchEl.classList.remove('hidden');
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t,up))});
  const runBtn=$('tRun');runBtn.addEventListener('pointerdown',e=>{e.preventDefault();const on=!runBtn.classList.contains('on');runBtn.classList.toggle('on',on);sendKey(on?'keydown':'keyup','Shift')});
  addEventListener('blur',()=>{runBtn.classList.remove('on');touchEl.querySelectorAll('.on').forEach(b=>b.classList.remove('on'))})}
-function fit(){const portrait=innerHeight>innerWidth,th=TOUCH&&portrait?Math.min(210,innerHeight*.4):0;
- touchEl.style.setProperty('--th',(TOUCH?(portrait?th:innerHeight):0)+'px');
- const availH=innerHeight-th,s=Math.min(innerWidth/VW,availH/VH);
- stage.style.setProperty('--s',s>=1?Math.floor(s):s);stage.style.top=(availH/2)+'px'}
+/* scale the stage to the visible viewport. Desktop keeps whole-number scales for crisp pixels;
+   phones use the exact fit, since rounding down can shrink the game to a third of the screen. */
+function fit(){const de=document.documentElement||{},W=Math.min(innerWidth,de.clientWidth||innerWidth),H=Math.min(innerHeight,de.clientHeight||innerHeight);
+ const portrait=H>W,th=TOUCH&&portrait?Math.min(210,H*.4):0;
+ touchEl.style.setProperty('--th',(TOUCH?(portrait?th:H):0)+'px');
+ const availH=H-th,s=Math.min(W/VW,availH/VH);
+ stage.style.setProperty('--s',TOUCH||s<1?s:Math.floor(s));stage.style.top=(availH/2)+'px'}
 addEventListener('resize',fit);
 
 /* ---------------- boot ---------------- */
 let last=0;
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;musicTick();
- if(mode==='play'){if(scene&&!busy&&!UI.stack.length){scene.update(dt);if(scene)scene.render();else render()}else{if(!busy&&!UI.stack.length)update(dt);render()}hud()}else drawMenuBg();
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;T+=dt;musicTick();padTick();
+ if(mode==='play'){const full=!!(scene&&scene.full&&!busy);if(hudEl.classList.contains('hidden')!==full)hudEl.classList.toggle('hidden',full);toastEl.style.visibility=full?'hidden':'';if(scene&&!busy&&!UI.stack.length){scene.update(dt);if(scene)scene.render();else render()}else{if(!busy&&!UI.stack.length)update(dt);render()}hud()}else drawMenuBg();
  dialogTick(dt);toastTick(dt);requestAnimationFrame(frame)}
-checkWisdom(true);
+checkWisdom(true);applySettings();
 fit();UI.stack=[mainMenu];renderPanel();requestAnimationFrame(frame);
 window.__summit={get G(){return G},get J(){return J},MAPS,ENTS,QUESTS,LEVELS,WISDOM,CHECKS,place,solid,tileAt,weather,get busy(){return busy},get mode(){return mode},get dlg(){return dlg}};

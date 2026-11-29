@@ -15,7 +15,7 @@ function el(id) {
     classList: { s: new Set(), add(c) { this.s.add(c) }, remove(c) { this.s.delete(c) }, contains(c) { return this.s.has(c) }, toggle(c, on) { on ? this.s.add(c) : this.s.delete(c) } },
     listeners: {}, addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f) },
     querySelector() { return null }, querySelectorAll() { return [] }, contains() { return false }, focus() {}, blur() {},
-    getContext() { return new Proxy({}, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) }) }
+    getContext() { return new Proxy({ measureText: t => ({ width: String(t).length * 5 }) }, { get: (t, k) => k in t ? t[k] : () => {}, set: (t, k, v) => (t[k] = v, true) }) }
   };
   return (els[id] = e);
 }
@@ -325,7 +325,39 @@ const testFn = async () => {
   check(done('ridge') && done('rope') && J.wisdom.thousand && J.wisdom.virtue, 'top of the ridge, together: Wisdom "A Thousand Times" and "What Is Virtue?"');
   await use('tova', [0, 0, 1, 1, 1, 2, 0]); check(G().checks.ridge, "Tova's questions answered (with a retry)");
   check(G().mem.some(m => m.includes('ideal')) && G().mem.some(m => m.includes('Tova')), 'the ridge is remembered');
-  check(Object.keys(J.wisdom).length === WISDOM.length, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
+  check(WISDOM.filter(w => w.level === 'ridge').every(w => J.wisdom[w.id]), 'all Ridge of the Ideal Wisdom pages unlocked');
+
+  /* ---- the Summit ---- */
+  check(objective().text.includes('summit') && routeTo(objective().at)[2] === 0, 'objective after the ridge points to the snow path north');
+  const walk = async (dir, frames, until) => { key(dir); for (let i = 0; i < frames && !SM.busy && !(until && until()); i++) step(1); key(dir, false); step(1) };
+  p = place(ridgeX(1), 2); G().x = p.x; G().y = p.y; await walk('ArrowUp', 90, () => G().map === 'summit');
+  check(G().map === 'summit' && SM.busy, 'the snow path leads from the ridge to the summit'); await talk();
+  check(G().q.free && G().echoes.length === 6, 'Be Free quest started; six echoes stand on the snowfield');
+  check(G().echoes[0].good && G().echoes[0].text.includes('Tova') && !G().echoes[1].good && G().echoes[1].text.includes('ridge'), 'the echoes come from your own climb: ' + G().echoes[0].text + ' / ' + G().echoes[1].text);
+  p = place(10, 27); G().x = p.x; G().y = p.y; await walk('ArrowUp', 90);
+  check(feet()[1] >= 26, 'an echo blocks the gap between the rocks');
+  await use('echo0', [0]); check(heldEchoes().length === 1 && MAPS.summit.speed === 51, 'holding on to a proud memory: it comes along, and you are slower (speed ' + MAPS.summit.speed + ')');
+  await use('echo1', [1]); check(G().flags.freeBad && J.wisdom.power, 'letting go of a regret, Wisdom: "Nothing Has Power Over You"');
+  await use('echo2', [1]); check(G().flags.freeGood && J.wisdom.spitout, 'letting go of a proud memory, Wisdom: "Good Deeds Weigh Too"');
+  await use('echo3', [0]); await use('echo4', [1]); await use('echo5', [1]);
+  check(heldEchoes().length === 2 && echoesMet() === 6, 'all six echoes met, two still held');
+  p = place(9, 11); G().x = p.x; G().y = p.y; await walk('ArrowUp', 120);
+  check(SM.busy && feet()[1] >= 10, 'carrying them, you slide back down the last pitch'); await talk([1]);
+  check(heldEchoes().length === 2 && !G().flags.summitTop, 'keep holding, and you stay below');
+  await walk('ArrowUp', 120); await talk([0]);
+  check(heldEchoes().length === 0, 'letting it all go, good and bad together');
+  await walk('ArrowUp', 160, () => G().flags.summitTop); await talk();
+  check(G().flags.summitTop && done('free') && J.wisdom.sameness && G().q.summit, 'light, you reach the top: Wisdom "The Same in Success and Defeat"');
+  await use('tovaSum', [0, 0, 1, 2, 0, 1, 1]); check(G().checks.summit, "Tova's last questions answered (with a retry)");
+  const items = G().inv.length;
+  await use('peak'); check(G().flags.packDown && J.wisdom.divinity && J.summits === 1 && MAPS.summit.hideInv, 'the pack set down item by item (' + items + ' items), Wisdom: "Bring Out What Is Within"');
+  check(scene && scene.i === 0 && has('rope'), 'the view opens; your things are still yours for the way down');
+  for (let i = 0; i < 6 && scene; i++) { scene.t = 1; scene.render(); scene.key('e'); step(1) }
+  check(!scene && SM.busy, 'the view ends, and the choice comes'); await talk([3]);
+  check(done('summit') && J.wisdom.ocean && J.wisdom.actor && J.wisdom.least, 'summit quest complete: Wisdom "Waves of One Ocean", "Free to Play Any Part", "March On"');
+  await use('peak', [2]); check(UI.stack.length && curView.html.includes('Advaita Ashrama') && curView.html.includes('Sweetie 16'), 'credits name the source and the palette'); pop();
+  check(objective().text.includes('Begin again'), 'after the summit, the objective offers beginning again');
+  check(Object.keys(J.wisdom).length === WISDOM.length && WISDOM.length === 45, 'all ' + WISDOM.length + ' Wisdom pages unlocked');
 
   /* ---- journal, travel, menus ---- */
   const wh = journalView('wisdom')().html;
@@ -344,17 +376,40 @@ const testFn = async () => {
   check(G().map === 'terraces' && !SM.busy, 'travel to the Terraces of Work');
   push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'ridge')));
   check(G().map === 'ridge' && !SM.busy, 'travel to the Ridge of the Ideal');
+  push(travelView); curView.on.go(String(LEVELS.findIndex(L => L.id === 'summit')));
+  check(G().map === 'summit' && !SM.busy, 'travel to the Summit');
+  p = place(9, 28); G().x = p.x; G().y = p.y; await walk('ArrowDown', 60, () => G().map !== 'summit');
+  check(G().map === 'ridge' && feet()[1] <= 3, 'the path from the summit leads back down to the ridge');
   push(journalView('wisdom')); curView.on.check('valley'); await talk([1, 1, 0]);
   check(!UI.stack.length && J.checks.valley, 'questions can be retaken from the Wisdom tab');
   for (const v of [mainMenu, pauseView, packView, settingsView, questLogView, profileView]) v();
   for (const t of ['today', 'quests', 'wisdom', 'log', 'notes']) journalView(t)();
-  check(true, 'every panel renders');
+  creditsView(); check(true, 'every panel renders');
 
   /* ---- map sanity: everything in the forest is reachable from the entrance ---- */
   const seen = new Set(), q = [[17, 27]];
   while (q.length) { const [x, y] = q.pop(), k = x + ',' + y; if (seen.has(k)) continue; seen.add(k);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = tileAt('forest', x + dx, y + dy); if (c !== undefined && !solid(c)) q.push([x + dx, y + dy]) } }
   check([[29, 22], [7, 7], [30, 9], [7, 17], [5, 24], [17, 3], [17, 28]].every(([x, y]) => seen.has(x + ',' + y)), 'forest goals all reachable');
+
+  /* ---- settings: text size and reduced motion ---- */
+  const sv = settingsView(); sv.on.text(); check(S.text === 1 && store.get(K.settings).text === 1, 'text size can be raised');
+  sv.on.text(); sv.on.text(); check(S.text === 0, 'text size cycles back to normal');
+  sv.on.calm(); const calm0 = S.calm; drawMenuBg(); render(); sv.on.calm(); check(calm0 !== S.calm, 'reduced motion toggles, and the game still draws');
+
+  /* ---- gamepad ---- */
+  const pad = { connected: true, buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0] };
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [pad] }, configurable: true });
+  pad.axes[1] = -1; step(1); check(keys.up, 'gamepad stick moves'); pad.axes[1] = 0; step(1); check(!keys.up, 'releasing the stick stops');
+  pad.buttons[9].pressed = true; step(1); pad.buttons[9].pressed = false; step(1); check(UI.stack.length === 1, 'Start pauses');
+  pad.buttons[1].pressed = true; step(1); pad.buttons[1].pressed = false; step(1); check(UI.stack.length === 0, 'B closes the pause menu');
+  Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
+
+  /* ---- begin again (New Game+) ---- */
+  ENTS.find(e => e.id === 'peak'); await use('peak', [0, 0]); await new Promise(r => setTimeout(r, 5)); await talk();
+  check(G().map === 'valley' && G().ng === 1 && !G().q.journal && G().ach.includes('again'), 'beginning again starts climb 2 in the valley');
+  check(Object.keys(J.wisdom).length === WISDOM.length && J.summits === 1, 'the journal and every Wisdom page come with you');
+  check(mainMenu().html.includes('Summits reached: 1'), 'the main menu remembers your summits');
 
   check(errors.length === 0, 'no script errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
   console.log(fails ? '\n' + fails + ' FAILED' : '\nALL PASSED');

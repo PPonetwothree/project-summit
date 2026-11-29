@@ -25,12 +25,14 @@ function buildRidge(){const W=24,H=RH,g=[];
   for(let x=Math.max(1,c-hw);x<=Math.min(W-2,c+hw);x++)g[y][x]='P'}
  for(let x=ridgeX(STEP_Y)-1;x<=ridgeX(STEP_Y)+1;x++)g[STEP_Y][x]='Q';
  for(let x=0;x<W;x++)g[H-1][x]='Y';g[H-1][ridgeX(H-2)]='i';g[H-1][ridgeX(H-2)+1]='i';
- return {w:W,h:H,g,name:'RIDGE OF THE IDEAL',sky:P.navy,exits:{down:[ridgeX(H-2),H-1]},
+ for(const x of [ridgeX(1)-1,ridgeX(1)])g[0][x]='N';
+ return {w:W,h:H,g,name:'RIDGE OF THE IDEAL',sky:P.navy,exits:{up:[ridgeX(1),0],down:[ridgeX(H-2),H-1]},
   /* the Step opens for a rope team (Tova close behind), and stays open once you have both climbed it */
-  swap:c=>c==='Q'&&(G.flags.stepDone||(G.flags.roped&&tovaNear(48)))?'P':c,
+  swap:c=>c==='Q'&&(G.flags.stepDone||(G.flags.roped&&tovaNear(48)))?'P':c==='N'&&!done('ridge')?'M':c,
   get speed(){if(braced())return 0;if(G.flags.roped&&!G.flags.tovaTop&&tovaDist()>56)return 34;return 60},
   onLoad(){resetWind();resetTova()},
   onStep(c,f,dt){if(c==='i'){leaveRidge();return}
+   if(c==='N'){if(enterSummit())run(summitIntro);return}
    if(c==='O'){fallOff();return}
    for(let i=0;i<CAIRNS.length;i++){const y=CAIRNS[i];if(Math.abs(f[1]-y)<=1&&!G.flags['rc'+i]){G.flags['rc'+i]=1;toast('You reach a cairn. If you fall, you will slide back to here.');saveGame()}
     if(Math.abs(f[1]-y)<=1){const p=place(ridgeX(y),y);G.cp={map:'ridge',x:p.x,y:p.y}}}
@@ -51,7 +53,8 @@ function windTick(dt,f){const exposed=WINDY(f[1]);wind.t+=dt;
  else if(wind.phase==='warn'&&wind.t>=GUST.warn){wind.phase='blow';wind.t=0}
  else if(wind.phase==='blow'){if(exposed&&!braced())tryMove(wind.dir*GUST_PUSH*dt,0);if(wind.t>=GUST.blow){wind.phase='calm';wind.t=0}}}
 function drawWind(){if(wind.phase==='calm'||G.map!=='ridge'||!WINDY(feet()[1]))return;const n=wind.phase==='blow'?26:8;ctx.globalAlpha=wind.phase==='blow'?.75:.45;
- for(let i=0;i<n;i++){const h=h2(i,31),len=10+h%18,y=40+(h>>5)%180,sp=wind.phase==='blow'?320:160,x=((wind.dir>0?1:-1)*(T*sp+h%300)%300+300)%300-20;r(x|0,y,len,1,P.white)}ctx.globalAlpha=1}
+ /* reduced motion: still streaks with arrowheads show the gust's direction without movement */
+ for(let i=0;i<n;i++){const h=h2(i,31),len=10+h%18,y=40+(h>>5)%180,sp=wind.phase==='blow'?320:160,x=S.calm?(h%236):((wind.dir>0?1:-1)*(T*sp+h%300)%300+300)%300-20;r(x|0,y,len,1,P.white);if(S.calm){const hx=wind.dir>0?x+len-2:x;r(hx|0,y-1,2,1,P.white);r(hx|0,y+1,2,1,P.white)}}ctx.globalAlpha=1}
 
 /* ---------------- falls leave markers ---------------- */
 function fallOff(){const f=feet(),why=wind.phase==='blow'?'a gust from the '+(wind.dir>0?'west':'east')+' pushed you while you were not braced':'you stepped too close to the edge';
@@ -97,7 +100,7 @@ async function ridgeTop(){
  await say(null,'The ridge flattens out into a little stony plateau. The wind drops. Ahead, much closer than it has ever been, is the summit.');
  if(G.flags.roped){G.flags.tovaTop=1;const p=place(ridgeX(4)+2,4);tova.x=p.x;tova.y=p.y;await say('Tova','We did it. Both of us. I would have sat in that hut until the snow came.');completeQuest('rope')}
  ach('ridgeTop');completeQuest('ridge');
- await say(null,(G.ridgeFalls?'You fell '+G.ridgeFalls+(G.ridgeFalls>1?' times':' time')+' on the way, and came back each time. ':'')+'A narrow path leads on toward the summit. This is as far as this version of the climb goes. Tova has a few questions if you want them.');saveGame()}
+ await say(null,(G.ridgeFalls?'You fell '+G.ridgeFalls+(G.ridgeFalls>1?' times':' time')+' on the way, and came back each time. ':'')+'A narrow path of snow leads on, north, to the summit. Tova has a few questions if you want them.');saveGame()}
 
 /* ---------------- the ideal, and the warm hut ---------------- */
 const IDEALS={useful:{short:'BE USEFUL',text:'To be useful to others.'},strong:{short:'BE STEADY',text:'To grow strong and steady.'},clear:{short:'SEE CLEARLY',text:'To see things as they really are.'},free:{short:'BE FREE',text:'To be free inside.'}};
@@ -138,6 +141,7 @@ defineLevel({id:'ridge',name:'Ridge of the Ideal',
   O:(x,y,tx,ty,h)=>{r(x,y,16,16,P.navy);if(h%5===0)r(x+((h>>3)+((T*6)|0))%16,y+(h>>8)%14,5,1,P.blue);const up=MAPS.ridge.g[ty-1];if(up&&(up[tx]==='P'||up[tx]==='Q')){r(x,y,16,5,P.dgray);r(x,y+5,16,1,P.ink)}},
   P:(x,y,tx,ty,h)=>{r(x,y,16,16,P.gray);r(x+h%10,y+(h>>3)%10,5,3,P.lgray);r(x+(h>>6)%11,y+(h>>9)%11,3,2,P.dgray);if(WINDY(ty)&&h%4===0)r(x+(h>>12)%14,y+(h>>15)%14,1,1,P.white)},
   Q:(x,y,tx,ty,h)=>{r(x,y,16,16,P.dgray);r(x,y,16,3,P.lgray);r(x+3,y+5,2,9,P.ink);r(x+10,y+7,2,7,P.ink)},
+  N:(x,y,tx,ty,h)=>{r(x,y,16,16,P.white);r(x+h%12,y+(h>>4)%12,2,1,P.lgray);r(x+7,y+6,2,7,P.gray);r(x+5,y+7,6,1,P.gray);r(x+6,y+6,4,1,P.gray)},
   i:(x,y,tx,ty,h)=>{r(x,y,16,16,P.gray);r(x+7,y+3,2,6,P.white);r(x+5,y+7,6,1,P.white);r(x+6,y+8,4,1,P.white)}},
  entArt:{
   hutHouse:(e,x,y)=>{r(x-8,y+2,32,4,P.red);r(x-6,y,28,2,P.red);r(x-6,y+6,28,10,P.purple);r(x+3,y+9,6,7,P.ink);r(x-3,y+8,4,3,P.yellow);r(x+13,y+8,4,3,P.yellow);if(((T*4)|0)%2)r(x+14,y-4,2,3,P.lgray)},
@@ -163,8 +167,8 @@ defineLevel({id:'ridge',name:'Ridge of the Ideal',
   {id:'jory',map:'ridge',x:ridgeX(44)-2,y:44,kind:'npc',verb:'Talk',col:{hair:P.red,skin:P.yellow,body:P.orange,legs:P.purple},act:hut},
   ...CAIRNS.map((y,i)=>({id:'rc'+i,map:'ridge',x:ridgeX(y)+(i%2?-2:2),y,kind:'rcairn',solid:true})),
   {id:'tova',map:'ridge',get x(){return tova.x/TS},get y(){return (tova.y+2)/TS},kind:'tova',verb:'Talk',act:tovaTalk},
-  {id:'signSummit',map:'ridge',x:ridgeX(3)-3,y:3,kind:'sign',verb:'Read',act:()=>say(null,'THE SUMMIT. The last path is not open yet.')}],
- hint(){if(done('ridge'))return {text:'You crossed the Ridge of the Ideal. The summit is in sight.',at:null};return null},
+  {id:'signSummit',map:'ridge',x:ridgeX(3)-3,y:3,kind:'sign',verb:'Read',act:()=>say(null,'THE SUMMIT. Straight on, up the snow.')}],
+ hint(){if(done('ridge')&&!G.q.free)return {text:'The summit is in sight. Take the snow path at the north end of the ridge.',at:['ridge',ridgeX(1),0]};return null},
  wisdom:[
   {id:'oneidea',title:'Take Up One Idea',facet:'head',chapter:'Hold On to the Ideal',ref:'CW i, 177',unlock:()=>!!G.ideal,
    idea:'Vivekananda said the first great step is a real desire for an ideal, and then to fill your mind with it: think it, dream it, live on it, and leave other ideas alone. Scattered wanting produces talk. One idea, held, produces a life.',

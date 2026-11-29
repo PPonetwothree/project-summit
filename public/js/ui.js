@@ -15,10 +15,10 @@ const btn=(a,label,v,dis)=>'<button data-a="'+a+'"'+(v!==undefined?' data-v="'+v
 const facetTag=f=>f?'<span class="tag facet">'+FACET[f].toUpperCase()+'</span>':'';
 
 function mainMenu(){const hasSave=!!loadSave();return {cls:'menu',
- html:'<h1>PROJECT SUMMIT</h1><div class="sub">THE CLIMB WITHIN</div><div class="col">'+btn('new','Begin Climb')+btn('cont','Continue Journey'+(hasSave?'':' (no save yet)'),undefined,!hasSave)+btn('journal','Mountain Journal')+btn('profile','Character Profile')+btn('settings','Settings')+'</div><div class="foot">The mountain is outside. The climb is within.</div>',
+ html:'<h1>PROJECT SUMMIT</h1><div class="sub">THE CLIMB WITHIN</div><div class="col">'+btn('new','Begin Climb')+btn('cont','Continue Journey'+(hasSave?'':' (no save yet)'),undefined,!hasSave)+btn('journal','Mountain Journal')+btn('profile','Character Profile')+btn('settings','Settings')+btn('credits','Credits')+'</div><div class="foot">The mountain is outside. The climb is within.'+(J.summits?'<br>Summits reached: '+J.summits:'')+'</div>',
  on:{new(){if(hasSave)push(confirmView('Begin a new climb? Your saved climb will be replaced. Your journal and Wisdom pages are kept.',startNew));else startNew()},
   cont(){G=Object.assign(newGame(),loadSave()||{});enterPlay()},
-  journal(){push(journalView('today'))},profile(){push(profileView)},settings(){push(settingsView)}}}}
+  journal(){push(journalView('today'))},profile(){push(profileView)},settings(){push(settingsView)},credits(){push(creditsView)}}}}
 function confirmView(msg,yes){return ()=>({cls:'small',html:'<p>'+msg+'</p>'+btn('no','Cancel')+btn('yes','Yes, go ahead'),on:{no(){pop()},yes(){pop();yes()}}})}
 function startNew(){G=newGame();saveGame();enterPlay();
  run(async()=>{await say(null,'Dawn. The valley is still in shadow. Above it, the mountain has already caught the light.');await say(null,'Someone is tending a fire nearby.')})}
@@ -45,9 +45,13 @@ function profileView(){let h='<h2>CHARACTER PROFILE</h2><h3>Attributes</h3>';
  h+='<h3>Discoveries</h3>'+(G.found.length?'<ul>'+G.found.map(a=>'<li>'+FOUND[a]+'</li>').join('')+'</ul>':'<p class="dim">None yet.</p>');
  h+='<h3>Reflection history</h3><p>Reflections written: '+reflectionCount()+' &middot; Wisdom pages: '+Object.keys(J.wisdom).length+'/'+WISDOM.length+' &middot; Days practised: '+practised().size+' &middot; Falls: '+G.falls+'</p>';
  return {html:h+'<div class="rowb">'+btn('journal','Open journal')+btn('back','Back')+'</div>',on:{back(){pop()},journal(){push(journalView('log'))}}}}
-function settingsView(){return {cls:'small',html:'<h2>SETTINGS</h2>'+btn('music','Music: '+(S.music?'On':'Off'))+btn('sfx','Sound effects: '+(S.sfx?'On':'Off'))+btn('fast','Text speed: '+(S.fast?'Fast':'Normal'))+btn('erase','Erase all saved data')+btn('back','Back'),
- on:{music(){S.music=!S.music;saveSettings();renderPanel(true)},sfx(){S.sfx=!S.sfx;saveSettings();renderPanel(true)},fast(){S.fast=!S.fast;saveSettings();renderPanel(true)},
+function settingsView(){return {cls:'small',html:'<h2>SETTINGS</h2>'+btn('music','Music: '+(S.music?'On':'Off'))+btn('sfx','Sound effects: '+(S.sfx?'On':'Off'))+btn('fast','Text speed: '+(S.fast?'Fast':'Normal'))+btn('text','Text size: '+['Normal','Large','Largest'][S.text||0])+btn('calm','Motion: '+(S.calm?'Reduced':'Full'))+btn('erase','Erase all saved data')+btn('back','Back'),
+ on:{music(){S.music=!S.music;saveSettings();renderPanel(true)},sfx(){S.sfx=!S.sfx;saveSettings();renderPanel(true)},fast(){S.fast=!S.fast;saveSettings();renderPanel(true)},text(){S.text=((S.text||0)+1)%3;saveSettings();renderPanel(true)},calm(){S.calm=!S.calm;saveSettings();renderPanel(true)},
   erase(){push(confirmView('Erase your saved climb and your whole journal, Wisdom pages included? This cannot be undone.',()=>{store.del(K.save);store.del(K.oldSave);store.del(K.journal);G=newGame();J=newJournal();toMenu()}))},back(){pop()}}}}
+function creditsView(){return {html:'<h2>CREDITS</h2><h3>The ideas</h3><p>The ideas in this game come from <i>Personality Development</i> by Swami Vivekananda, a compilation from <i>The Complete Works of Swami Vivekananda</i> (Advaita Ashrama, Kolkata).</p>'+
+ '<p>They are retold here in plain words. Quotes are short, are Vivekananda&rsquo;s own words, and carry the volume and page of the <i>Complete Works</i> (CW). Nothing of the compilation itself is reproduced. This game is a doorway to the book, not a replacement for it: please read the real thing.</p>'+
+ '<h3>The game</h3><p>Project Summit: The Climb Within. Code, pixel art and music written for this project, built with Claude Code. Colour palette: Sweetie 16 by GrafxKid. All sound is synthesized in the browser.</p><p>No accounts and no tracking. Your climb and your journal are saved only in this browser.</p>'+
+ '<h3>And you</h3><p>For everyone who climbs.'+(J.summits?' Summits reached in this browser: '+J.summits+'.':'')+'</p>'+btn('back','Back'),on:{back(){pop()}}}}
 /* travel between regions already reached (lets a teacher jump back to a lesson) */
 const levelOf=map=>LEVELS[levelIndex(map)];
 function travelView(){const here=levelOf(G.map);let h='<h2>TRAVEL</h2><p class="dim">Go back to any part of the climb you have reached.</p>';

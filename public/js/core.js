@@ -71,8 +71,11 @@ function newGame(){const p=place(START[0],START[1]);return {v:2,map:'valley',x:p
 function newJournal(){return {quests:{},daily:{},notes:[],wisdom:{},checks:{}}}
 let G=Object.assign(newGame(),loadSave()||{});
 let J=Object.assign(newJournal(),store.get(K.journal)||{});
-let S=Object.assign({music:true,sfx:true,fast:false},store.get(K.settings)||{});
-const saveJournal=()=>store.set(K.journal,J),saveSettings=()=>store.set(K.settings,S);
+/* text: 0 normal, 1 large, 2 largest. calm: reduced motion (starts from the system setting) */
+let S=Object.assign({music:true,sfx:true,fast:false,text:0,calm:matchMedia('(prefers-reduced-motion: reduce)').matches},store.get(K.settings)||{});
+const TEXT_SIZES=[1,1.2,1.4];
+function applySettings(){stage.style.setProperty('--ts',TEXT_SIZES[S.text]||1)}
+const saveJournal=()=>store.set(K.journal,J),saveSettings=()=>{store.set(K.settings,S);applySettings()};
 function saveGame(){checkWisdom();store.set(K.save,G)}
 
 /* ---------------- audio: synthesized, no files ---------------- */

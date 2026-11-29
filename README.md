@@ -8,9 +8,9 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the level plan and phases.
 
 - `public/index.html`: the page, styles and touch controls.
 - `public/js/core.js`: shared engine pieces: constants, storage and save migration, audio, registries, dialogue, understanding checks.
-- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake, terraces, ridge). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
-- `public/js/ui.js`: menus, journal (including the Wisdom tab), travel.
-- `public/js/game.js`: update, render, input, boot.
+- `public/js/levels/*.js`: one file per region (valley, forest, pass, lake, terraces, ridge, summit). Each calls `defineLevel()` with its maps, quests, people, scripts, art, Teaching pages (`wisdom`) and questions (`check`).
+- `public/js/ui.js`: menus, settings, credits, journal (including the Wisdom tab), travel.
+- `public/js/game.js`: update, render, input (keyboard, touch, gamepad), boot.
 - `tests/playthrough.js`: headless playthrough of the whole climb.
 - `netlify.toml`: publishes `public/` as-is, with security and cache headers.
 
@@ -47,8 +47,14 @@ node tests/playthrough.js
 
 - Keyboard: WASD / arrows to move, Shift to run (tighten the reins while driving, brace against the wind on the ridge), E or Space to interact, J journal, I pack, Esc pause.
 - Touch: on-screen arrow pad, A interact, B back/pause, RUN toggle (reins while driving), JRNL journal.
+- Gamepad: d-pad or left stick to move, A interact, B or Start pause/back, X / RB / RT run (and brace), Y journal.
 - At the Ledge of One Point: press the arrow pointing toward a thought to let it go; Esc stands up.
+- Settings: music, sound, text speed, text size (Normal / Large / Largest) and motion (Full / Reduced; starts from the system's reduced-motion setting).
+
+After the summit you can begin the climb again (New Game+): the journal, Wisdom pages and summit count are kept.
 
 ## Source and credits
 
 Ideas are taught in our own words. Quotes are Swami Vivekananda's own, with references to *The Complete Works of Swami Vivekananda* (CW, volume and page). The source book (Advaita Ashrama) is copyrighted and is not included in this repository.
+
+Colour palette: Sweetie 16 by GrafxKid. All sound is synthesized in the browser. The in-game Credits screen (main menu) carries the same attribution.
